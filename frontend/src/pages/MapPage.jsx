@@ -33,7 +33,7 @@ import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import 'leaflet/dist/leaflet.css'
 import '../styles/MapPage.css'
 
-// Иконка маркера — отдельным L.Icon, а не через Icon.Default:
+// Иконка маркера – отдельным L.Icon, а не через Icon.Default:
 // дефолтная иконка Leaflet дописывает свой imagePath к заданному URL,
 // и под Vite получается двойной путь вида
 // /node_modules/leaflet/dist/images//node_modules/leaflet/dist/images/marker-icon.png.
@@ -52,7 +52,7 @@ const DEFAULT_BOUNDS_PADDING = [40, 40]
 const MAX_FIT_ZOOM = 12
 
 // Границы растра scores-map.png: bbox центров ячеек площади PoC (Р-5).
-// Сетка в метрах EPSG:32646, поэтому растр — диагностическая карта,
+// Сетка в метрах EPSG:32646, поэтому растр – диагностическая карта,
 // а не геопривязанный GeoTIFF.
 const SCORES_BOUNDS = [
   [58.5, 92.3],
@@ -345,7 +345,7 @@ function CellPopupContent({ cell, modelLabel }) {
                   <strong>{name}:</strong> {formatFeatureValue(item.feature, item.value)}
                 </div>
                 <div style={{ fontSize: 12, color: up ? '#15803d' : '#b91c1c' }}>
-                  {up ? '▲ повышает' : '▼ понижает'} оценку — {strengthOf(ratio)}
+                  {up ? '▲ повышает' : '▼ понижает'} оценку – {strengthOf(ratio)}
                 </div>
                 <div
                   style={{
@@ -512,7 +512,7 @@ function MapPage() {
           </div>
           <div>
             <h2>Геокарта</h2>
-            <p>Енисейский кряж — перспективность золота</p>
+            <p>Енисейский кряж – перспективность золота</p>
           </div>
         </div>
 
@@ -756,7 +756,7 @@ function MapPage() {
             </span>
             <span>
               <CircleDot size={14} />
-              Клик по карте — оценка ячейки
+              Клик по карте – оценка ячейки
             </span>
           </div>
         </div>
