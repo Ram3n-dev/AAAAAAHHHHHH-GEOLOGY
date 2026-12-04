@@ -1,0 +1,104 @@
+{
+  "_comment": "Енисей: Глобальный WoE и Бустинг-GAM с калибровкой. Все настройки объявлены ДО запуска. Запуск: python backend/scripts/run_new_models.py configs/yenisei_new.json",
+  "protocol": {
+    "table": "data/processed/features_table_geo_v2.csv",
+    "out_dir": "results/yenisei_new",
+    "folds": {
+      "block_km": 15,
+      "n_folds": 5,
+      "seed": 42
+    },
+    "buffer_km": 3,
+    "fractions": [
+      0.01,
+      0.05,
+      0.1
+    ],
+    "categorical": [
+      "lithology_group"
+    ],
+    "feature_sets": {
+      "baseline_3": [
+        "elevation",
+        "magnetic",
+        "gravity"
+      ],
+      "all_6": [
+        "elevation",
+        "magnetic",
+        "gravity",
+        "dist_fault_km",
+        "dist_contact_km",
+        "lithology_group"
+      ],
+      "all_6+local": [
+        "elevation",
+        "magnetic",
+        "gravity",
+        "dist_fault_km",
+        "dist_contact_km",
+        "lithology_group",
+        "mag_total_gradient",
+        "grav_local_h5"
+      ]
+    },
+    "models": [
+      {
+        "kind": "woe",
+        "n_bins": 5,
+        "categorical_prior": "background",
+        "missing_as_neutral": true
+      },
+      {
+        "kind": "global_woe",
+        "n_bins": 5
+      },
+      {
+        "kind": "global_woe",
+        "n_bins": 5,
+        "n_bootstrap": 50,
+        "label": "global_woe5_bag50"
+      },
+      {
+        "kind": "boosting_gam",
+        "backend": "hgb",
+        "label": "boosting_gam"
+      },
+      {
+        "kind": "boosting_gam",
+        "backend": "hgb",
+        "monotone": {
+          "dist_fault_km": -1,
+          "dist_contact_km": -1
+        },
+        "label": "boosting_gam_mono"
+      },
+      {
+        "kind": "boosting_gam",
+        "backend": "xgboost",
+        "label": "boosting_gam_xgb"
+      }
+    ]
+  },
+  "report": {
+    "_comment": "Для каких моделей строить карты, калибровку и таблицы. Эталон - WoE5: сравниваем с ним, а не с «нулём».",
+    "feature_set": "all_6",
+    "models": [
+      "global_woe5_bag50",
+      "boosting_gam"
+    ],
+    "reference": "woe5_bg",
+    "calibration": "platt",
+    "fold_seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "criterion": {
+      "fraction": 0.1,
+      "min_found": 4
+    }
+  }
+}

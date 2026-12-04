@@ -134,3 +134,45 @@ def deposit_ranks_in_test_fold(test: pd.DataFrame, scores, fractions=TOP_FRACTIO
         share = (k - out["rank_best"] + 1) / (out["rank_worst"] - out["rank_best"] + 1)
         out[f"hit_probability_top{int(round(100 * fraction))}"] = share.clip(0, 1)
     return out.sort_values("rank_best")
+
+
+
+# ---------------------------------------------------------------- кривая успеха
+
+SUCCESS_FRACTIONS = tuple(np.unique(np.r_[0.005, np.linspace(0.01, 1.0, 100)]).round(4))
+
+
+def success_curve(oof: pd.DataFrame, fractions=SUCCESS_FRACTIONS) -> pd.DataFrame:
+    """Кривая успеха по всей шкале площади (Chung, Fabbri 2003; Agterberg, Bonham-Carter 2005).
+
+    Для каждой доли площади: какая часть известных месторождений попала в верхние X% ячеек по оценке.
+    oof — таблица из run_spatial_cv(...)["oof"] (столбцы is_deposit, fold_id, score_oof): оценки каждой ячейки
+    получены моделью, которая её «не видела». Кривая считается на тестовом фолде отдельно (fold_id = номер
+    фолда) и суммарно (fold_id = "all": находки по фолдам складываются и делятся на ВСЕ объекты, как в summarize_folds).
+    Столбцы: fold_id, area_fraction, found_min / found_expected / found_max, n_positive, recall_expected,
+    random_recall (= area_fraction: средний результат случайного выбора). Ничьи учитываются как в tie_aware_topk.
+    """
+    parts = []
+    for fold, g in oof.groupby(FOLD, sort=True):
+        if int(g[TARGET].sum()) == 0:
+            continue
+        part = tie_aware_topk(g[TARGET], g["score_oof"], fractions)[
+            ["area_fraction", "found_min", "found_expected", "found_max", "n_positive"]]
+        parts.append(part.assign(**{FOLD: str(fold)}))
+    if not parts:
+        raise ValueError("Нет фолдов с месторождениями.")
+    per_fold = pd.concat(parts, ignore_index=True)
+    total = per_fold.groupby("area_fraction", sort=True)[["found_min", "found_expected", "found_max", "n_positive"]].sum().reset_index()
+    curve = pd.concat([per_fold, total.assign(**{FOLD: "all"})], ignore_index=True)
+    curve["recall_expected"] = curve["found_expected"] / curve["n_positive"]
+    curve["random_recall"] = curve["area_fraction"]
+    return curve[[FOLD, "area_fraction", "found_min", "found_expected", "found_max", "n_positive",
+                  "recall_expected", "random_recall"]]
+
+
+def success_auc(curve: pd.DataFrame) -> float:
+    """Площадь под суммарной кривой успеха (трапеции от точки (0, 0)). Случайный выбор ≈ 0.5, идеал → 1."""
+    total = curve[curve[FOLD].eq("all")].sort_values("area_fraction")
+    x = np.r_[0.0, total["area_fraction"].to_numpy()]
+    y = np.r_[0.0, total["recall_expected"].to_numpy()]
+    return float(np.sum((x[1:] - x[:-1]) * (y[1:] + y[:-1]) / 2.0))

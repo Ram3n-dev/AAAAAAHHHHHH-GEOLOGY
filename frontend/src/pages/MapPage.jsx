@@ -24,6 +24,7 @@ import { useMapStore } from '../stores/mapStore'
 import {
   getCell,
   getDeposits,
+  getModels,
   getScoresMapPngUrl,
 } from '../services/api'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
@@ -229,15 +230,58 @@ function LayerToggle({
   )
 }
 
-// Попап кликнутой ячейки: оценка, вклады, месторождение или нет.
-function CellPopupContent({ cell }) {
+const FEATURE_NAMES = {
+  elevation: { title: 'Высота над уровнем моря', unit: 'м' },
+  magnetic: { title: 'Магнитное поле', unit: 'нТл' },
+  gravity: { title: 'Сила тяжести (гравитационное поле)', unit: 'мГал' },
+  lithology_group: { title: 'Тип горных пород', unit: '' },
+  dist_fault_km: { title: 'Расстояние до ближайшего разлома', unit: 'км' },
+  dist_contact_km: { title: 'Расстояние до границы между разными породами', unit: 'км' },
+}
+
+const LITHOLOGY_NAMES = {
+  terrigenous_metaterrigenous: 'осадочные и слабо изменённые осадочные породы',
+  mixed_terrigenous_carbonate: 'смешанные осадочные породы (песчаники, сланцы с известняками)',
+  high_grade_metamorphic: 'сильно изменённые (метаморфические) породы',
+  mafic_ultramafic: 'основные и ультраосновные породы (богаты железом и магнием)',
+  felsic_intrusive: 'кислые интрузивные породы (граниты и подобные)',
+  carbonate_metacarbonate: 'известняки, доломиты и мраморы',
+  other_bedrock: 'прочие коренные породы',
+  cover: 'рыхлые отложения, закрывающие коренные породы',
+  unknown: 'тип пород не определён',
+}
+
+function formatFeatureValue(feature, value) {
+  if (value === null || value === undefined) return 'нет данных'
+  if (feature === 'lithology_group') {
+    return LITHOLOGY_NAMES[value] || String(value).replace(/_/g, ' ')
+  }
+  const unit = FEATURE_NAMES[feature]?.unit
+  const number = typeof value === 'number' ? Number(value.toFixed(2)) : value
+  return unit ? `${number} ${unit}` : String(number)
+}
+
+function levelOf(score) {
+  if (score >= 0.9) return { text: 'Очень высокая', color: '#15803d' }
+  if (score >= 0.7) return { text: 'Высокая', color: '#65a30d' }
+  if (score >= 0.4) return { text: 'Средняя', color: '#ca8a04' }
+  return { text: 'Низкая', color: '#b91c1c' }
+}
+
+function strengthOf(ratio) {
+  if (ratio >= 0.6) return 'сильно'
+  if (ratio >= 0.25) return 'заметно'
+  return 'слегка'
+}
+
+function CellPopupContent({ cell, modelLabel }) {
   if (!cell) return null
 
   if (cell.loading) {
     return (
       <div className="popup-content">
-        <h4>Ячейка {cell.latitude.toFixed(4)}, {cell.longitude.toFixed(4)}</h4>
-        <p>Загрузка оценки…</p>
+        <h4>Участок {cell.latitude.toFixed(3)}, {cell.longitude.toFixed(3)}</h4>
+        <p>Считаю оценку…</p>
       </div>
     )
   }
@@ -245,7 +289,7 @@ function CellPopupContent({ cell }) {
   if (cell.error) {
     return (
       <div className="popup-content">
-        <h4>Ячейка {cell.latitude.toFixed(4)}, {cell.longitude.toFixed(4)}</h4>
+        <h4>Участок {cell.latitude.toFixed(3)}, {cell.longitude.toFixed(3)}</h4>
         <p>Не удалось получить оценку: {cell.error}</p>
       </div>
     )
@@ -254,35 +298,87 @@ function CellPopupContent({ cell }) {
   const data = cell.data
   if (!data) return null
 
-  const topContributions = [...(data.contributions || [])]
-    .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
-    .slice(0, 3)
+  const percent = Math.round(data.score * 100)
+  const level = levelOf(data.score)
+  const isShap = data.method === 'TreeSHAP'
+  const contributions = [...(data.contributions || [])].sort(
+    (a, b) => Math.abs(b.contribution) - Math.abs(a.contribution)
+  )
+  const maxAbs = Math.max(...contributions.map((c) => Math.abs(c.contribution)), 1e-9)
 
   return (
-    <div className="popup-content cell-popup">
-      <h4>{data.deposit_name || 'Ячейка без месторождения'}</h4>
-      <p>
-        <strong>Оценка:</strong> {data.score.toFixed(3)}
-        <span className="cell-popup-hint"> (перцентиль 0–1, не вероятность)</span>
-      </p>
-      <p>
-        <strong>Сырая сумма WoE:</strong> {data.score_raw.toFixed(3)}
-      </p>
-      <p>
-        <strong>Фолд:</strong> {data.fold_id}
+    <div className="popup-content cell-popup" style={{ maxWidth: 300 }}>
+      <h4>{data.deposit_name || 'Участок 1×1 км'}</h4>
+
+      <div style={{ margin: '6px 0 2px' }}>
+        <div style={{ fontSize: 13, color: '#475569' }}>Перспективность участка</div>
+        <div style={{ fontSize: 20, fontWeight: 700, color: level.color }}>{level.text}</div>
+        <div style={{ fontSize: 13 }}>
+          Выше, чем у <strong>{percent}%</strong> территории
+        </div>
+        <div style={{ height: 8, borderRadius: 4, background: '#e2e8f0', marginTop: 4 }}>
+          <div style={{ height: 8, borderRadius: 4, width: `${percent}%`, background: level.color }} />
+        </div>
+      </div>
+
+      <p className="cell-popup-hint" style={{ margin: '6px 0' }}>
+        Это место в общем рейтинге, а не шанс найти золото. Решение принимает геолог.
       </p>
 
-      {topContributions.length > 0 && (
+      {data.is_deposit && (
+        <p style={{ margin: '6px 0', fontSize: 12 }}>
+          <strong>Здесь известное месторождение.</strong> Система «видела» его при обучении,
+          поэтому оценка для него завышена.
+        </p>
+      )}
+
+      {contributions.length > 0 && (
         <>
-          <p className="cell-popup-subheading">Главные вклады:</p>
-          {topContributions.map((item) => (
-            <p key={item.feature}>
-              {item.feature}: {item.contribution > 0 ? '+' : ''}
-              {item.contribution.toFixed(2)}
-            </p>
-          ))}
+          <p className="cell-popup-subheading" style={{ marginBottom: 2 }}>Почему такая оценка:</p>
+          {contributions.map((item) => {
+            const up = item.contribution >= 0
+            const name = FEATURE_NAMES[item.feature]?.title || item.feature
+            const ratio = Math.abs(item.contribution) / maxAbs
+            return (
+              <div key={item.feature} style={{ margin: '5px 0' }}>
+                <div style={{ fontSize: 12 }}>
+                  <strong>{name}:</strong> {formatFeatureValue(item.feature, item.value)}
+                </div>
+                <div style={{ fontSize: 12, color: up ? '#15803d' : '#b91c1c' }}>
+                  {up ? '▲ повышает' : '▼ понижает'} оценку — {strengthOf(ratio)}
+                </div>
+                <div
+                  style={{
+                    height: 4,
+                    borderRadius: 2,
+                    width: `${Math.max(4, ratio * 100)}%`,
+                    background: up ? '#22c55e' : '#ef4444',
+                  }}
+                />
+              </div>
+            )
+          })}
         </>
       )}
+
+      <details style={{ marginTop: 8, fontSize: 12 }}>
+        <summary style={{ cursor: 'pointer' }}>Для специалистов</summary>
+        <p style={{ margin: '4px 0' }}>Метод: {modelLabel}{isShap ? ' (вклады по SHAP)' : ' (вес признаков WoE)'}</p>
+        <p style={{ margin: '4px 0' }}>
+          {isShap ? 'Сырая оценка (лог-шансы)' : 'Сырая сумма весов'}: {data.score_raw.toFixed(3)}
+        </p>
+        {isShap && (
+          <p style={{ margin: '4px 0' }}>
+            База {data.base_value.toFixed(3)} + сумма вкладов = сырая оценка
+          </p>
+        )}
+        <p style={{ margin: '4px 0' }}>Перцентиль: {data.score.toFixed(3)}; блок проверки (фолд): {data.fold_id}</p>
+        {contributions.map((item) => (
+          <p key={item.feature} style={{ margin: '2px 0' }}>
+            {item.feature}: {item.contribution > 0 ? '+' : ''}{item.contribution.toFixed(2)}
+          </p>
+        ))}
+      </details>
     </div>
   )
 }
@@ -303,6 +399,11 @@ function MapPage() {
   const [showSeismicData, setShowSeismicData] = useState(false)
   const [baseLayer, setBaseLayer] = useState('standard')
   const [clickedCell, setClickedCell] = useState(null)
+  const [model, setModel] = useState('woe')
+  const [models, setModels] = useState([
+    { id: 'woe', label: 'WoE', available: true },
+    { id: 'xgboost', label: 'XGBoost + SHAP', available: false },
+  ])
 
   const loadDeposits = useCallback(async () => {
     setDepositsStatus('loading')
@@ -325,6 +426,15 @@ function MapPage() {
     loadDeposits()
   }, [loadDeposits])
 
+  useEffect(() => {
+    getModels()
+      .then((list) => Array.isArray(list) && setModels(list))
+      .catch(() => {})
+  }, [])
+
+  const modelInfo = models.find((m) => m.id === model)
+  const modelLabel = model === 'xgboost' ? 'XGBoost + SHAP' : 'WoE'
+
   const depositPositions = useMemo(
     () =>
       deposits
@@ -338,11 +448,10 @@ function MapPage() {
     [depositPositions]
   )
 
-  // Клик по карте или по маркеру: одна и та же оценка ячейки.
-  const handlePickCell = useCallback(async (latitude, longitude) => {
+  const handlePickCell = useCallback(async (latitude, longitude, pickModel = model) => {
     setClickedCell({ latitude, longitude, loading: true, data: null, error: '' })
     try {
-      const data = await getCell(latitude, longitude)
+      const data = await getCell(latitude, longitude, pickModel)
       setClickedCell({ latitude, longitude, loading: false, data, error: '' })
     } catch (error) {
       setClickedCell({
@@ -353,10 +462,21 @@ function MapPage() {
         error:
           error?.response?.status === 404
             ? 'Точка вне площади проекта.'
-            : 'Бэкенд недоступен.',
+            : error?.response?.status === 503
+              ? 'Модель недоступна на бэкенде.'
+              : 'Бэкенд недоступен.',
       })
     }
-  }, [])
+  }, [model])
+
+
+  const handleChangeModel = (nextModel) => {
+    if (nextModel === model) return
+    setModel(nextModel)
+    if (clickedCell) {
+      handlePickCell(clickedCell.latitude, clickedCell.longitude, nextModel)
+    }
+  }
 
   const handleToggleBaseLayer = () => {
     setBaseLayer((current) =>
@@ -397,6 +517,35 @@ function MapPage() {
         </div>
 
         <div className="map-sidebar-content">
+          <section className="sidebar-section">
+            <div className="section-heading">
+              <div>
+                <h3>Модель</h3>
+                <p>Чем считается карта и объяснение клика</p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {models.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`clear-selection-btn ${model === m.id ? 'active' : ''}`}
+                  style={{
+                    flex: 1,
+                    justifyContent: 'center',
+                    opacity: m.available ? 1 : 0.45,
+                    outline: model === m.id ? '2px solid #5eead4' : 'none',
+                  }}
+                  disabled={!m.available}
+                  title={m.available ? m.explanation : `Недоступна: ${m.error || ''}`}
+                  onClick={() => handleChangeModel(m.id)}
+                >
+                  {m.id === 'xgboost' ? 'XGBoost + SHAP' : 'WoE'}
+                </button>
+              ))}
+            </div>
+          </section>
+
           <section className="sidebar-section">
             <div className="section-heading">
               <div>
@@ -514,7 +663,7 @@ function MapPage() {
                 onChange={setShowScores}
                 icon={Layers}
                 title="Карта перспективности"
-                description="Растр оценок с бэкенда (scores.png)"
+                description={`Растр оценок: ${modelLabel}`}
                 color="#5eead4"
               />
 
@@ -561,20 +710,20 @@ function MapPage() {
             <div className="legend-list">
               <div className="legend-item legend-gradient-row">
                 <span className="legend-gradient" aria-hidden="true" />
-                <span>Перцентиль оценки: 0 — низкая, 1 — высокая</span>
+                <span>Перспективность участка: от низкой (тёмный) до высокой (светлый)</span>
               </div>
               <div className="legend-gradient-scale" aria-hidden="true">
-                <span>0</span>
-                <span>0,5</span>
-                <span>1</span>
+                <span>низкая</span>
+                <span>средняя</span>
+                <span>высокая</span>
               </div>
               <div className="legend-item">
                 <span className="legend-point legend-deposit" />
                 <span>Месторождение</span>
               </div>
               <div className="legend-note">
-                Оценка — перцентиль сырой суммы WoE среди всех ячеек,
-                а не вероятность месторождения.
+                Цвет показывает, как участок выглядит на фоне всей территории ({modelLabel}).
+                Это не вероятность найти месторождение.
               </div>
             </div>
           </section>
@@ -641,7 +790,8 @@ function MapPage() {
 
           {showScores && (
             <ImageOverlay
-              url={getScoresMapPngUrl()}
+              key={model}
+              url={getScoresMapPngUrl(model)}
               bounds={SCORES_BOUNDS}
               opacity={0.6}
               zIndex={10}
@@ -668,7 +818,7 @@ function MapPage() {
                 remove: () => setClickedCell(null),
               }}
             >
-              <CellPopupContent cell={clickedCell} />
+              <CellPopupContent cell={clickedCell} modelLabel={modelLabel} />
             </Popup>
           )}
 

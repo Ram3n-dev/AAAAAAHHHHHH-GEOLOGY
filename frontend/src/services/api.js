@@ -40,9 +40,15 @@ export async function getDeposits() {
   return data
 }
 
-export async function getCell(latitude, longitude) {
+export async function getModels() {
+  const { data } = await api.get('/models')
+  return data
+}
+
+// model: 'woe' | 'xgboost' (по умолчанию woe — как раньше)
+export async function getCell(latitude, longitude, model = 'woe') {
   const { data } = await api.get('/cell', {
-    params: { latitude, longitude },
+    params: { latitude, longitude, model },
   })
   return data
 }
@@ -52,18 +58,18 @@ export async function getStats() {
   return data
 }
 
-export function getScoresPngUrl() {
-  return '/api/scores.png'
+export function getScoresPngUrl(model = 'woe') {
+  return `/api/scores.png?model=${model}`
 }
 
 // Голый растр для оверлея на карте: пиксели ровно по границам площади.
 // scores.png для этого не годится — у него заголовок, оси и шкала.
-export function getScoresMapPngUrl() {
-  return '/api/scores-map.png'
+export function getScoresMapPngUrl(model = 'woe') {
+  return `/api/scores-map.png?model=${model}`
 }
 
-export function getScoresCsvUrl() {
-  return '/api/scores.csv'
+export function getScoresCsvUrl(model = 'woe') {
+  return `/api/scores.csv?model=${model}`
 }
 
 export default api

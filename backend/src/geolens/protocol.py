@@ -8,11 +8,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import json
+
 import pandas as pd
 
 from .folds import fold_report, make_block_folds
 from .metrics import random_budget, summarize_folds
 from .models import LogisticModel, WoEModel
+from .prospectivity import BoostingGAMModel, GlobalWoEModel
+from .trees import RandomForestModel, XGBoostModel
 from .stability import leave_one_deposit_out, stability_summary
 from .validation import run_spatial_cv, save_outputs
 from .woe import FOLD, TARGET
@@ -32,8 +36,12 @@ def resolve_features(columns, spec):
     return features
 
 
-def make_factory(spec: dict, features, categorical):
-    """Конструктор модели по записи из конфига. Возвращает (имя, функция-фабрика)."""
+def make_factory(spec: dict, features, categorical, root="."):
+    """Конструктор модели по записи из конфига. Возвращает (имя, функция-фабрика).
+
+    Для "rf" / "xgboost": "params" — словарь гиперпараметров, "params_file" — JSON с лучшими
+    параметрами из подбора (путь от корня репозитория); params поверх params_file.
+    """
     kind = spec["kind"]
     if kind == "woe":
         opts = dict(
@@ -45,22 +53,50 @@ def make_factory(spec: dict, features, categorical):
         make = lambda: WoEModel(features, categorical=categorical, **opts)
     elif kind == "logreg":
         make = lambda: LogisticModel(features, categorical=categorical)
+    elif kind in ("rf", "xgboost"):
+        params = {}
+        if spec.get("params_file"):
+            params.update(json.loads((Path(root) / spec["params_file"]).read_text(encoding="utf-8"))["params"])
+        params.update(spec.get("params", {}))
+        cls = RandomForestModel if kind == "rf" else XGBoostModel
+        make = lambda: cls(features, categorical=categorical, params=params, random_state=spec.get("seed", 42))
+    elif kind == "global_woe":
+        make = lambda: GlobalWoEModel(
+            features, categorical=categorical, n_bins=spec.get("n_bins", 5), alpha=spec.get("alpha", 0.5),
+            categorical_prior=spec.get("categorical_prior", "background"),
+            missing_as_neutral=spec.get("missing_as_neutral", True), scaling=spec.get("scaling"),
+            region_col=spec.get("region_col"), n_bootstrap=spec.get("n_bootstrap", 0), seed=spec.get("seed", 42))
+    elif kind == "boosting_gam":
+        params = {}
+        if spec.get("params_file"):
+            params.update(json.loads((Path(root) / spec["params_file"]).read_text(encoding="utf-8"))["params"])
+        params.update(spec.get("params", {}))
+        make = lambda: BoostingGAMModel(
+            features, categorical=categorical, params=params, monotone={k: v for k, v in (spec.get("monotone") or {}).items() if k in features},  # в наборе без этих признаков ограничение не нужно
+            
+            backend=spec.get("backend", "xgboost"), random_state=spec.get("seed", 42))
     else:
         raise ValueError(f"Неизвестный тип модели: {kind}")
     return spec.get("label") or make().name, make
 
 
-def run_protocol(cfg: dict, root=".") -> dict:
-    """Запускает протокол по конфигу (см. configs/*.json) и сохраняет результаты. Возвращает таблицы."""
-    root = Path(root)
-    table_path = root / cfg["table"]
-    data = pd.read_csv(table_path, encoding="utf-8-sig")
+def prepare_table(cfg: dict, root=".") -> pd.DataFrame:
+    """Читает таблицу из конфига и (пере)собирает пространственные фолды. Общая для протокола и подбора."""
+    data = pd.read_csv(Path(root) / cfg["table"], encoding="utf-8-sig")
     if "folds" in cfg:  # фолды пересобираются здесь, чтобы их можно было менять, не трогая таблицу
         f = cfg["folds"]
         data[FOLD] = make_block_folds(data.x, data.y, data[TARGET], f.get("block_km", 10), f.get("n_folds", 5), f.get("seed", 42))
     for col in ("x", "y", TARGET, FOLD):
         if col not in data:
             raise ValueError(f"В таблице нет столбца {col}.")
+    return data
+
+
+def run_protocol(cfg: dict, root=".") -> dict:
+    """Запускает протокол по конфигу (см. configs/*.json) и сохраняет результаты. Возвращает таблицы."""
+    root = Path(root)
+    table_path = root / cfg["table"]
+    data = prepare_table(cfg, root)
 
     fractions = tuple(cfg.get("fractions", (0.01, 0.05, 0.10)))
     buffer_km = float(cfg.get("buffer_km", 0.0))
@@ -73,7 +109,7 @@ def run_protocol(cfg: dict, root=".") -> dict:
         features = resolve_features(list(data.columns), fs_spec)
         categorical = [c for c in features if c in cat_names or c.startswith(cat_prefixes)] if (cat_names or cat_prefixes) else []
         for model_spec in cfg["models"]:
-            name, factory = make_factory(model_spec, features, categorical)
+            name, factory = make_factory(model_spec, features, categorical, root)
             tags = {"feature_set": fs_name, "model": name}
             result = run_spatial_cv(data, factory, fractions, buffer_km)
             per_fold.append(result["per_fold"].assign(**tags))
