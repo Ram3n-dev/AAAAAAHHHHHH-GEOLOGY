@@ -32,12 +32,6 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import 'leaflet/dist/leaflet.css'
 import '../styles/MapPage.css'
-
-// Иконка маркера – отдельным L.Icon, а не через Icon.Default:
-// дефолтная иконка Leaflet дописывает свой imagePath к заданному URL,
-// и под Vite получается двойной путь вида
-// /node_modules/leaflet/dist/images//node_modules/leaflet/dist/images/marker-icon.png.
-// У обычного L.Icon такого дописывания нет.
 const depositIcon = new L.Icon({
   iconUrl: markerIcon,
   iconRetinaUrl: markerIcon2x,
@@ -47,18 +41,12 @@ const depositIcon = new L.Icon({
   popupAnchor: [1, -34],
   shadowSize: [41, 41],
 })
-
 const DEFAULT_BOUNDS_PADDING = [40, 40]
 const MAX_FIT_ZOOM = 12
-
-// Границы растра scores-map.png: bbox центров ячеек площади PoC (Р-5).
-// Сетка в метрах EPSG:32646, поэтому растр – диагностическая карта,
-// а не геопривязанный GeoTIFF.
 const SCORES_BOUNDS = [
   [58.5, 92.3],
   [60.6, 95.0],
 ]
-
 function isValidPosition(position) {
   return (
     Array.isArray(position) &&
@@ -73,62 +61,46 @@ function isValidPosition(position) {
     position[1] <= 180
   )
 }
-
 function MapViewport({ allPositions }) {
   const map = useMap()
-
   useEffect(() => {
     if (!allPositions || allPositions.length === 0) return
-
     map.fitBounds(allPositions, {
       padding: DEFAULT_BOUNDS_PADDING,
       maxZoom: MAX_FIT_ZOOM,
     })
   }, [map, allPositions])
-
   return null
 }
-
-// Клик по карточке месторождения в сайдбаре: долететь до маркера.
 function MapFlyTo({ target }) {
   const map = useMap()
-
   useEffect(() => {
     if (!target || !isValidPosition([target.latitude, target.longitude])) {
       return
     }
-
     map.flyTo([target.latitude, target.longitude], Math.max(map.getZoom(), 9))
   }, [map, target])
-
   return null
 }
-
-// Клик по карте: запрашиваем оценку ячейки у бэкенда.
 function MapClickHandler({ onPickCell }) {
   useMapEvents({
     click(event) {
       onPickCell(event.latlng.lat, event.latlng.lng)
     },
   })
-
   return null
 }
-
 function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
   const map = useMap()
   const { setMapZoom } = useMapStore()
-
   const handleZoomIn = () => {
     map.zoomIn()
     setMapZoom(map.getZoom() + 1)
   }
-
   const handleZoomOut = () => {
     map.zoomOut()
     setMapZoom(Math.max(0, map.getZoom() - 1))
   }
-
   const handleFitBounds = () => {
     if (allPositions.length > 0) {
       map.fitBounds(allPositions, {
@@ -137,7 +109,6 @@ function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
       })
     }
   }
-
   return (
     <div className="map-controls">
       <button
@@ -149,7 +120,6 @@ function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
       >
         <ZoomIn size={19} />
       </button>
-
       <button
         type="button"
         className="control-btn"
@@ -159,7 +129,6 @@ function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
       >
         <ZoomOut size={19} />
       </button>
-
       <button
         type="button"
         className="control-btn"
@@ -169,9 +138,7 @@ function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
       >
         <Maximize2 size={18} />
       </button>
-
       <div className="map-controls-divider" />
-
       <button
         type="button"
         className={`control-btn ${
@@ -186,7 +153,6 @@ function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
     </div>
   )
 }
-
 function LayerToggle({
   checked,
   onChange,
@@ -205,16 +171,13 @@ function LayerToggle({
       >
         <Icon size={17} />
       </span>
-
       <span className="layer-copy">
         <span className="layer-title">{title}</span>
         <span className="layer-description">{description}</span>
       </span>
-
       {Number.isFinite(count) && (
         <span className="layer-count">{count}</span>
       )}
-
       <input
         className="layer-checkbox"
         type="checkbox"
@@ -222,35 +185,41 @@ function LayerToggle({
         onChange={(event) => onChange(event.target.checked)}
         aria-label={title}
       />
-
       <span className="layer-switch" aria-hidden="true">
         <span />
       </span>
     </label>
   )
 }
-
 const FEATURE_NAMES = {
   elevation: { title: 'Высота над уровнем моря', unit: 'м' },
   magnetic: { title: 'Магнитное поле', unit: 'нТл' },
-  gravity: { title: 'Сила тяжести (гравитационное поле)', unit: 'мГал' },
+  gravity: { title: 'Гравитационное поле', unit: 'мГал' },
   lithology_group: { title: 'Тип горных пород', unit: '' },
   dist_fault_km: { title: 'Расстояние до ближайшего разлома', unit: 'км' },
-  dist_contact_km: { title: 'Расстояние до границы между разными породами', unit: 'км' },
+  dist_contact_km: { title: 'Расстояние до границы разных пород', unit: 'км' },
 }
-
 const LITHOLOGY_NAMES = {
-  terrigenous_metaterrigenous: 'осадочные и слабо изменённые осадочные породы',
-  mixed_terrigenous_carbonate: 'смешанные осадочные породы (песчаники, сланцы с известняками)',
-  high_grade_metamorphic: 'сильно изменённые (метаморфические) породы',
-  mafic_ultramafic: 'основные и ультраосновные породы (богаты железом и магнием)',
-  felsic_intrusive: 'кислые интрузивные породы (граниты и подобные)',
-  carbonate_metacarbonate: 'известняки, доломиты и мраморы',
+  terrigenous_metaterrigenous: 'терригенные и метатерригенные породы',
+  mixed_terrigenous_carbonate: 'смешанные терригенно-карбонатные породы',
+  high_grade_metamorphic: 'породы высокой степени метаморфизма',
+  mafic_ultramafic: 'основные и ультраосновные породы',
+  felsic_intrusive: 'кислые интрузивные породы',
+  carbonate_metacarbonate: 'карбонатные и метакарбонатные породы',
   other_bedrock: 'прочие коренные породы',
-  cover: 'рыхлые отложения, закрывающие коренные породы',
-  unknown: 'тип пород не определён',
+  cover: 'рыхлые отложения чехла',
+  unknown: 'тип не определён',
 }
-
+const MODEL_TEXT = {
+  woe: {
+    label: 'Веса доказательств',
+    hint: 'Оценка складывается из весов, которые получает каждый класс признака.',
+  },
+  xgboost: {
+    label: 'Градиентный бустинг',
+    hint: 'Ансамбль решающих деревьев, вклад признаков рассчитан по Шепли.',
+  },
+}
 function formatFeatureValue(feature, value) {
   if (value === null || value === undefined) return 'нет данных'
   if (feature === 'lithology_group') {
@@ -260,44 +229,37 @@ function formatFeatureValue(feature, value) {
   const number = typeof value === 'number' ? Number(value.toFixed(2)) : value
   return unit ? `${number} ${unit}` : String(number)
 }
-
 function levelOf(score) {
   if (score >= 0.9) return { text: 'Очень высокая', color: '#15803d' }
   if (score >= 0.7) return { text: 'Высокая', color: '#65a30d' }
   if (score >= 0.4) return { text: 'Средняя', color: '#ca8a04' }
   return { text: 'Низкая', color: '#b91c1c' }
 }
-
 function strengthOf(ratio) {
-  if (ratio >= 0.6) return 'сильно'
-  if (ratio >= 0.25) return 'заметно'
-  return 'слегка'
+  if (ratio >= 0.6) return 'сильное'
+  if (ratio >= 0.25) return 'умеренное'
+  return 'слабое'
 }
-
 function CellPopupContent({ cell, modelLabel }) {
   if (!cell) return null
-
   if (cell.loading) {
     return (
       <div className="popup-content">
         <h4>Участок {cell.latitude.toFixed(3)}, {cell.longitude.toFixed(3)}</h4>
-        <p>Считаю оценку…</p>
+        <p>Выполняется расчёт…</p>
       </div>
     )
   }
-
   if (cell.error) {
     return (
       <div className="popup-content">
         <h4>Участок {cell.latitude.toFixed(3)}, {cell.longitude.toFixed(3)}</h4>
-        <p>Не удалось получить оценку: {cell.error}</p>
+        <p>Расчёт не выполнен: {cell.error}</p>
       </div>
     )
   }
-
   const data = cell.data
   if (!data) return null
-
   const percent = Math.round(data.score * 100)
   const level = levelOf(data.score)
   const isShap = data.method === 'TreeSHAP'
@@ -305,36 +267,32 @@ function CellPopupContent({ cell, modelLabel }) {
     (a, b) => Math.abs(b.contribution) - Math.abs(a.contribution)
   )
   const maxAbs = Math.max(...contributions.map((c) => Math.abs(c.contribution)), 1e-9)
-
   return (
     <div className="popup-content cell-popup" style={{ maxWidth: 300 }}>
-      <h4>{data.deposit_name || 'Участок 1×1 км'}</h4>
-
+      <h4>{data.deposit_name || 'Участок 1 × 1 км'}</h4>
       <div style={{ margin: '6px 0 2px' }}>
         <div style={{ fontSize: 13, color: '#475569' }}>Перспективность участка</div>
         <div style={{ fontSize: 20, fontWeight: 700, color: level.color }}>{level.text}</div>
         <div style={{ fontSize: 13 }}>
-          Выше, чем у <strong>{percent}%</strong> территории
+          Оценка выше, чем на <strong>{percent} %</strong> площади
         </div>
         <div style={{ height: 8, borderRadius: 4, background: '#e2e8f0', marginTop: 4 }}>
           <div style={{ height: 8, borderRadius: 4, width: `${percent}%`, background: level.color }} />
         </div>
       </div>
-
       <p className="cell-popup-hint" style={{ margin: '6px 0' }}>
-        Это место в общем рейтинге, а не шанс найти золото. Решение принимает геолог.
+        Оценка показывает положение участка в общем ранжировании и не является вероятностью
+        обнаружения золота. Решение остаётся за геологом.
       </p>
-
       {data.is_deposit && (
         <p style={{ margin: '6px 0', fontSize: 12 }}>
-          <strong>Здесь известное месторождение.</strong> Система «видела» его при обучении,
-          поэтому оценка для него завышена.
+          <strong>На участке расположено известное месторождение.</strong> Оно использовалось
+          при построении модели, поэтому оценка завышена.
         </p>
       )}
-
       {contributions.length > 0 && (
         <>
-          <p className="cell-popup-subheading" style={{ marginBottom: 2 }}>Почему такая оценка:</p>
+          <p className="cell-popup-subheading" style={{ marginBottom: 2 }}>Факторы, определившие оценку</p>
           {contributions.map((item) => {
             const up = item.contribution >= 0
             const name = FEATURE_NAMES[item.feature]?.title || item.feature
@@ -345,7 +303,7 @@ function CellPopupContent({ cell, modelLabel }) {
                   <strong>{name}:</strong> {formatFeatureValue(item.feature, item.value)}
                 </div>
                 <div style={{ fontSize: 12, color: up ? '#15803d' : '#b91c1c' }}>
-                  {up ? '▲ повышает' : '▼ понижает'} оценку – {strengthOf(ratio)}
+                  {up ? 'Повышает' : 'Понижает'} оценку, влияние {strengthOf(ratio)}
                 </div>
                 <div
                   style={{
@@ -360,29 +318,26 @@ function CellPopupContent({ cell, modelLabel }) {
           })}
         </>
       )}
-
       <details style={{ marginTop: 8, fontSize: 12 }}>
-        <summary style={{ cursor: 'pointer' }}>Для специалистов</summary>
-        <p style={{ margin: '4px 0' }}>Метод: {modelLabel}{isShap ? ' (вклады по SHAP)' : ' (вес признаков WoE)'}</p>
-        <p style={{ margin: '4px 0' }}>
-          {isShap ? 'Сырая оценка (лог-шансы)' : 'Сырая сумма весов'}: {data.score_raw.toFixed(3)}
-        </p>
+        <summary style={{ cursor: 'pointer' }}>Расчётные величины</summary>
+        <p style={{ margin: '4px 0' }}>Метод: {modelLabel}</p>
+        <p style={{ margin: '4px 0' }}>Исходная оценка модели: {data.score_raw.toFixed(3)}</p>
         {isShap && (
-          <p style={{ margin: '4px 0' }}>
-            База {data.base_value.toFixed(3)} + сумма вкладов = сырая оценка
-          </p>
+          <p style={{ margin: '4px 0' }}>Базовое значение: {data.base_value.toFixed(3)}</p>
         )}
-        <p style={{ margin: '4px 0' }}>Перцентиль: {data.score.toFixed(3)}; блок проверки (фолд): {data.fold_id}</p>
+        <p style={{ margin: '4px 0' }}>
+          Положение в ранжировании: {data.score.toFixed(3)}. Блок пространственной проверки: {data.fold_id}.
+        </p>
         {contributions.map((item) => (
           <p key={item.feature} style={{ margin: '2px 0' }}>
-            {item.feature}: {item.contribution > 0 ? '+' : ''}{item.contribution.toFixed(2)}
+            {FEATURE_NAMES[item.feature]?.title || item.feature}:{' '}
+            {item.contribution > 0 ? '+' : ''}{item.contribution.toFixed(2)}
           </p>
         ))}
       </details>
     </div>
   )
 }
-
 function MapPage() {
   const {
     selectedArea,
@@ -390,7 +345,6 @@ function MapPage() {
     mapCenter,
     mapZoom,
   } = useMapStore()
-
   const [deposits, setDeposits] = useState([])
   const [depositsStatus, setDepositsStatus] = useState('loading')
   const [depositsError, setDepositsError] = useState('')
@@ -401,10 +355,9 @@ function MapPage() {
   const [clickedCell, setClickedCell] = useState(null)
   const [model, setModel] = useState('woe')
   const [models, setModels] = useState([
-    { id: 'woe', label: 'WoE', available: true },
-    { id: 'xgboost', label: 'XGBoost + SHAP', available: false },
+    { id: 'woe', available: true },
+    { id: 'xgboost', available: false },
   ])
-
   const loadDeposits = useCallback(async () => {
     setDepositsStatus('loading')
     setDepositsError('')
@@ -416,25 +369,21 @@ function MapPage() {
       setDepositsStatus('error')
       setDepositsError(
         error?.response?.status
-          ? `Бэкенд ответил ${error.response.status}`
-          : 'Бэкенд недоступен. Проверьте, что API запущен на :8000.'
+          ? `сервер вернул ошибку ${error.response.status}`
+          : 'сервер данных недоступен'
       )
     }
   }, [])
-
   useEffect(() => {
     loadDeposits()
   }, [loadDeposits])
-
   useEffect(() => {
     getModels()
       .then((list) => Array.isArray(list) && setModels(list))
       .catch(() => {})
   }, [])
-
   const modelInfo = models.find((m) => m.id === model)
-  const modelLabel = model === 'xgboost' ? 'XGBoost + SHAP' : 'WoE'
-
+  const modelLabel = MODEL_TEXT[model]?.label || model
   const depositPositions = useMemo(
     () =>
       deposits
@@ -442,12 +391,10 @@ function MapPage() {
         .filter((position) => isValidPosition(position)),
     [deposits]
   )
-
   const allPositions = useMemo(
     () => [...depositPositions],
     [depositPositions]
   )
-
   const handlePickCell = useCallback(async (latitude, longitude, pickModel = model) => {
     setClickedCell({ latitude, longitude, loading: true, data: null, error: '' })
     try {
@@ -461,15 +408,13 @@ function MapPage() {
         data: null,
         error:
           error?.response?.status === 404
-            ? 'Точка вне площади проекта.'
+            ? 'Точка находится за пределами площади.'
             : error?.response?.status === 503
-              ? 'Модель недоступна на бэкенде.'
-              : 'Бэкенд недоступен.',
+              ? 'Выбранный метод сейчас недоступен.'
+              : 'Сервер данных недоступен.',
       })
     }
   }, [model])
-
-
   const handleChangeModel = (nextModel) => {
     if (nextModel === model) return
     setModel(nextModel)
@@ -477,13 +422,11 @@ function MapPage() {
       handlePickCell(clickedCell.latitude, clickedCell.longitude, nextModel)
     }
   }
-
   const handleToggleBaseLayer = () => {
     setBaseLayer((current) =>
       current === 'standard' ? 'humanitarian' : 'standard'
     )
   }
-
   const handleSelectDeposit = (deposit) => {
     const isSelected = selectedArea?.name === deposit.name
     setSelectedArea(isSelected ? null : deposit)
@@ -491,18 +434,15 @@ function MapPage() {
       handlePickCell(deposit.latitude, deposit.longitude)
     }
   }
-
   const handleClearSelection = () => {
     setSelectedArea(null)
     setClickedCell(null)
   }
-
   const enabledLayersCount = [
     showDeposits,
     showScores,
     showSeismicData,
   ].filter(Boolean).length
-
   return (
     <div className="map-page">
       <aside className="map-sidebar">
@@ -515,13 +455,12 @@ function MapPage() {
             <p>Енисейский кряж – перспективность золота</p>
           </div>
         </div>
-
         <div className="map-sidebar-content">
           <section className="sidebar-section">
             <div className="section-heading">
               <div>
-                <h3>Модель</h3>
-                <p>Чем считается карта и объяснение клика</p>
+                <h3>Метод расчёта</h3>
+                <p>Определяет карту и пояснения к оценке</p>
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -537,15 +476,14 @@ function MapPage() {
                     outline: model === m.id ? '2px solid #5eead4' : 'none',
                   }}
                   disabled={!m.available}
-                  title={m.available ? m.explanation : `Недоступна: ${m.error || ''}`}
+                  title={m.available ? MODEL_TEXT[m.id]?.hint : 'Метод сейчас недоступен'}
                   onClick={() => handleChangeModel(m.id)}
                 >
-                  {m.id === 'xgboost' ? 'XGBoost + SHAP' : 'WoE'}
+                  {MODEL_TEXT[m.id]?.label || m.id}
                 </button>
               ))}
             </div>
           </section>
-
           <section className="sidebar-section">
             <div className="section-heading">
               <div>
@@ -554,18 +492,16 @@ function MapPage() {
               </div>
               <span className="section-count">{deposits.length}</span>
             </div>
-
             {depositsStatus === 'loading' && (
               <div className="map-empty-state">
                 <MapPinned size={22} />
-                <p>Загрузка месторождений из GeoLens API…</p>
+                <p>Загрузка списка месторождений…</p>
               </div>
             )}
-
             {depositsStatus === 'error' && (
               <div className="map-empty-state">
                 <MapPinned size={22} />
-                <p>Месторождения не загрузились: {depositsError}</p>
+                <p>Не удалось загрузить месторождения: {depositsError}</p>
                 <button
                   type="button"
                   className="clear-selection-btn"
@@ -575,18 +511,16 @@ function MapPage() {
                 </button>
               </div>
             )}
-
             {depositsStatus === 'ready' && (
               <div className="areas-list">
                 {deposits.length === 0 ? (
                   <div className="map-empty-state">
                     <MapPinned size={22} />
-                    <p>Бэкенд не вернул месторождений.</p>
+                    <p>Список месторождений пуст.</p>
                   </div>
                 ) : (
                   deposits.map((deposit) => {
                     const isSelected = selectedArea?.name === deposit.name
-
                     return (
                       <button
                         type="button"
@@ -601,15 +535,13 @@ function MapPage() {
                           className="area-color-indicator"
                           style={{ backgroundColor: '#5eead4' }}
                         />
-
                         <span className="area-card-content">
                           <span className="area-header">
                             <span className="area-name">{deposit.name}</span>
                           </span>
-
                           <span className="area-details">
                             <span className="area-detail">
-                              <span>Фолд</span>
+                              <span>Блок проверки</span>
                               <strong>{deposit.fold_id}</strong>
                             </span>
                             <span className="area-detail">
@@ -621,7 +553,6 @@ function MapPage() {
                             </span>
                           </span>
                         </span>
-
                         {isSelected && (
                           <span className="area-selected-icon">
                             <Check size={15} />
@@ -633,7 +564,6 @@ function MapPage() {
                 )}
               </div>
             )}
-
             {selectedArea && (
               <button
                 type="button"
@@ -645,59 +575,52 @@ function MapPage() {
               </button>
             )}
           </section>
-
           <section className="sidebar-section layers-section">
             <div className="section-heading">
               <div>
                 <h3>Слои карты</h3>
-                <p>Управление отображением</p>
+                <p>Отображение данных на карте</p>
               </div>
               <span className="section-count">
                 {enabledLayersCount}/3
               </span>
             </div>
-
             <div className="layers-list">
               <LayerToggle
                 checked={showScores}
                 onChange={setShowScores}
                 icon={Layers}
                 title="Карта перспективности"
-                description={`Растр оценок: ${modelLabel}`}
+                description={`Метод: ${modelLabel}`}
                 color="#5eead4"
               />
-
               <LayerToggle
                 checked={showDeposits}
                 onChange={setShowDeposits}
                 icon={MapPinned}
                 title="Месторождения"
-                description="11 известных месторождений"
+                description="Известные месторождения"
                 count={deposits.length}
                 color="#60a5fa"
               />
-
               <LayerToggle
                 checked={showSeismicData}
                 onChange={setShowSeismicData}
                 icon={Activity}
                 title="Сейсмические данные"
-                description="Отдельный слой не подключён"
+                description="Данные отсутствуют"
                 color="#fbbf24"
               />
             </div>
-
             {showSeismicData && (
               <div className="layer-notice">
                 <Activity size={16} />
                 <p>
-                  Сейсмический слой пока не подключён. Его переключатель
-                  сохранён для будущего расширения.
+                  Сейсмические данные по площади пока не загружены.
                 </p>
               </div>
             )}
           </section>
-
           <section className="sidebar-section legend-section">
             <div className="section-heading">
               <div>
@@ -706,11 +629,10 @@ function MapPage() {
               </div>
               <CircleDot size={18} className="legend-heading-icon" />
             </div>
-
             <div className="legend-list">
               <div className="legend-item legend-gradient-row">
                 <span className="legend-gradient" aria-hidden="true" />
-                <span>Перспективность участка: от низкой (тёмный) до высокой (светлый)</span>
+                <span>Перспективность участка от низкой к высокой</span>
               </div>
               <div className="legend-gradient-scale" aria-hidden="true">
                 <span>низкая</span>
@@ -722,33 +644,22 @@ function MapPage() {
                 <span>Месторождение</span>
               </div>
               <div className="legend-note">
-                Цвет показывает, как участок выглядит на фоне всей территории ({modelLabel}).
-                Это не вероятность найти месторождение.
+                Цвет отражает положение участка в ранжировании всей площади, метод расчёта: {modelLabel}.
+                Значение не является вероятностью обнаружения месторождения.
               </div>
             </div>
           </section>
         </div>
-
         <div className="map-sidebar-footer">
           <span className="map-status-dot" />
-          <span>Данные: GeoLens API</span>
+          <span>Источник: сервер GeoLens</span>
           <span className="map-footer-count">
-            {deposits.length} мест.
+            {deposits.length} объектов
           </span>
         </div>
       </aside>
-
       <main className="map-container">
         <div className="map-top-overlay">
-          <div className="map-live-label">
-            <span className="map-status-dot" />
-            <span>
-              {baseLayer === 'standard'
-                ? 'OpenStreetMap'
-                : 'Humanitarian'}
-            </span>
-          </div>
-
           <div className="map-object-summary">
             <span>
               <MapPinned size={14} />
@@ -756,15 +667,15 @@ function MapPage() {
             </span>
             <span>
               <CircleDot size={14} />
-              Клик по карте – оценка ячейки
+              Нажатие на карту показывает оценку участка
             </span>
           </div>
         </div>
-
         <MapContainer
           center={mapCenter}
           zoom={mapZoom}
           zoomControl={false}
+          attributionControl={false}
           style={{ height: '100%', width: '100%' }}
           scrollWheelZoom
         >
@@ -772,22 +683,16 @@ function MapPage() {
             <TileLayer
               key="standard"
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             />
           ) : (
             <TileLayer
               key="humanitarian"
               url="https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
-              attribution="&copy; OpenStreetMap contributors, Tiles: HOT"
             />
           )}
-
           <MapViewport allPositions={allPositions} />
-
           <MapFlyTo target={selectedArea} />
-
           <MapClickHandler onPickCell={handlePickCell} />
-
           {showScores && (
             <ImageOverlay
               key={model}
@@ -797,7 +702,6 @@ function MapPage() {
               zIndex={10}
             />
           )}
-
           {showDeposits &&
             deposits.map((deposit) => (
               <Marker
@@ -810,7 +714,6 @@ function MapPage() {
                 }}
               />
             ))}
-
           {clickedCell && (
             <Popup
               position={[clickedCell.latitude, clickedCell.longitude]}
@@ -821,16 +724,43 @@ function MapPage() {
               <CellPopupContent cell={clickedCell} modelLabel={modelLabel} />
             </Popup>
           )}
-
           <MapControls
             allPositions={allPositions}
             baseLayer={baseLayer}
             onToggleBaseLayer={handleToggleBaseLayer}
           />
         </MapContainer>
+        <div
+          className="map-live-label map-attribution-badge"
+          style={{
+            position: 'absolute',
+            right: 12,
+            bottom: 12,
+            zIndex: 1000,
+            opacity: 0.58,
+            fontSize: 11,
+            padding: '5px 8px',
+            borderRadius: 8,
+            boxShadow: 'none',
+            pointerEvents: 'auto',
+          }}
+        >
+          <span className="map-status-dot" />
+          <span>
+            Основа:{' '}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: 'inherit', textDecoration: 'underline' }}
+            >
+              © OpenStreetMap
+            </a>
+            {baseLayer === 'humanitarian' ? ', стиль HOT' : ''}
+          </span>
+        </div>
       </main>
     </div>
   )
 }
-
 export default MapPage
