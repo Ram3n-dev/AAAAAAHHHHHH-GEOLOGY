@@ -25,18 +25,11 @@ import json
 from geolens import load_model, explain_cell, score_woe
 from geolens import check_additivity, explain_tree_cell, load_tree_model, score_tree
 
-
-
-
-# Yenisei Ridge prototype area (docs, R-004).
 LAT = (58.5, 60.6)
 LON = (92.3, 95.0)
 FEATURES = ["elevation", "magnetic", "gravity",
             "lithology_group", "dist_fault_km", "dist_contact_km"]
 
-
-
-# backend/main.py -> repo/data/processed/features_table_geo.csv
 def _find_file(relative: str) -> Path:
     name = Path(relative)
     for base in Path(__file__).resolve().parents:
@@ -73,15 +66,13 @@ _SCORES = score_woe(_DF, MODEL)
 _SCORE_PCT = _SCORES.rank(pct=True)
 _N_BINS = len(MODEL["elevation"]["edges"]) - 1
 
-# Вторая модель: XGBoost с SHAP-объяснениями. 
-
 XGB_MODEL = None
 XGB_META = {}
 XGB_ERROR = None
 try:
     _xgb_path = _find_file("data/processed/xgb_model.joblib")
     XGB_MODEL = load_tree_model(_xgb_path, FEATURES)
-    check_additivity(XGB_MODEL, _DF[FEATURES])  # вклады SHAP обязаны складываться в оценку
+    check_additivity(XGB_MODEL, _DF[FEATURES]) 
     try:
         XGB_META = json.loads(_find_file("data/processed/xgb_model_meta.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -98,18 +89,21 @@ if XGB_MODEL is not None:
 _MODELS = {"woe": (_SCORES, _SCORE_PCT)}
 if XGB_MODEL is not None:
     _MODELS["xgboost"] = (_XGB_SCORES, _XGB_PCT)
-_LABELS = {"woe": "WoE", "xgboost": "XGBoost"}
+_LABELS = {"woe": "WoE", "xgboost": "XGBoost", "blend": "Совместная оценка"}
+
+if XGB_MODEL is not None:
+    _BLEND_RAW = (_SCORE_PCT + _XGB_PCT) / 2.0
+    _MODELS["blend"] = (_BLEND_RAW, _BLEND_RAW.rank(pct=True))
 
 
 def _pick(model: str):
     """Оценки выбранной модели или понятная ошибка."""
     if model not in _LABELS:
-        raise HTTPException(400, f"Неизвестная модель «{model}». Доступны: woe, xgboost.")
+        raise HTTPException(400, f"Неизвестная модель «{model}». Доступны: woe, xgboost, blend.")
     if model not in _MODELS:
         raise HTTPException(503, f"Модель {model} недоступна: {XGB_ERROR}")
     return _MODELS[model]
 
-# Растр оценок (PNG), строится один раз при старте.
 def _build_scores_png(pct, label="WoE") -> bytes:
     xs = sorted({c["x"] for c in CELLS})
     ys = sorted({c["y"] for c in CELLS}, reverse=True)
@@ -152,7 +146,7 @@ _PNG_CACHE = {"woe": _SCORES_PNG}
 
 
 app = FastAPI(title="GeoLens API", version="0.4.0")
-app.add_middleware(  # dev only: lets the Vite app on :3000 call the API directly
+app.add_middleware(  
     CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_methods=["GET"], allow_headers=["*"])
 
@@ -179,6 +173,10 @@ def models():
          "score": "перцентиль сырой оценки; не вероятность",
          "oof": XGB_META.get("oof"), "params": XGB_META.get("params"), "seed": XGB_META.get("seed"),
          "versions": XGB_META.get("versions"), "note": XGB_META.get("note")},
+        {"id": "blend", "label": "Совместная оценка", "available": XGB_MODEL is not None, "error": XGB_ERROR,
+         "explanation": "среднее положение участка в рейтингах WoE и XGBoost; причины показываются по каждому методу отдельно",
+         "score": "перцентиль среднего перцентиля двух методов; не вероятность",
+         "oof": (XGB_META.get("oof") or {}).get("blend")},
     ]
 
 
@@ -188,10 +186,15 @@ def deposits():
              "longitude": c["longitude"], "fold_id": c["fold_id"]} for c in DEPOSITS]
 
 
+def _contribs(explanation, c):
+    return [{"feature": str(r.feature), "value": c[str(r.feature)], "contribution": float(r.contribution)}
+            for r in explanation.itertuples(index=False)]
+
+
 @app.get("/api/cell")
 def cell(latitude: float = Query(..., ge=-90, le=90),
          longitude: float = Query(..., ge=-180, le=180),
-         model: str = Query("woe", description="woe | xgboost")):
+         model: str = Query("woe", description="woe | xgboost | blend")):
     """Nearest 1x1 km cell for a clicked point; 404 outside the area."""
     if not (LAT[0] <= latitude <= LAT[1] and LON[0] <= longitude <= LON[1]):
         raise HTTPException(404, "Нет данных: точка вне площади проекта "
@@ -202,7 +205,20 @@ def cell(latitude: float = Query(..., ge=-90, le=90),
     c = CELLS[idx]
     scores, pct = _pick(model)
     row = pd.Series({name: c[name] for name in FEATURES})
-    if model == "xgboost":
+    components = None
+    if model == "blend":
+        woe_expl = explain_cell(row, MODEL)
+        xgb_expl, xgb_base = explain_tree_cell(row, XGB_MODEL)
+        woe_pct, xgb_pct = float(_SCORE_PCT.iloc[idx]), float(_XGB_PCT.iloc[idx])
+        components = {
+            "woe": {"score": woe_pct, "score_raw": float(woe_expl["contribution"].sum()), "base_value": 0.0,
+                    "contributions": _contribs(woe_expl, c)},
+            "xgboost": {"score": xgb_pct, "score_raw": float(_XGB_SCORES.iloc[idx]), "base_value": xgb_base,
+                        "contributions": _contribs(xgb_expl, c)},
+            "difference": abs(woe_pct - xgb_pct),
+        }
+        explanation, base_value, method = None, 0.0, "blend"
+    elif model == "xgboost":
         explanation, base_value = explain_tree_cell(row, XGB_MODEL)
         method = "TreeSHAP"
     else:
@@ -214,15 +230,13 @@ def cell(latitude: float = Query(..., ge=-90, le=90),
             "is_deposit": c["is_deposit"], "deposit_name": c["deposit_name"],
             "features": {name: c[name] for name in FEATURES},
             "score": float(pct.iloc[idx]),
-            "score_raw": float(scores.iloc[idx]) if model == "xgboost" else float(explanation["contribution"].sum()),
-            "contributions": [
-                {"feature": str(r.feature), "value": c[str(r.feature)],
-                 "contribution": float(r.contribution)}
-                for r in explanation.itertuples(index=False)
-            ]}
+            "score_raw": (float(scores.iloc[idx]) if model in ("xgboost", "blend")
+                          else float(explanation["contribution"].sum())),
+            "contributions": [] if explanation is None else _contribs(explanation, c),
+            "components": components}
 
 @app.get("/api/scores.png")
-def scores_png(model: str = Query("woe", description="woe | xgboost")):
+def scores_png(model: str = Query("woe", description="woe | xgboost | blend")):
     """Растр перцентилей оценки по площади (Р-5). WoE строится при старте, XGBoost при первом запросе."""
     _, pct = _pick(model)
     if model not in _PNG_CACHE:
@@ -231,7 +245,7 @@ def scores_png(model: str = Query("woe", description="woe | xgboost")):
 
 
 @app.get("/api/scores-map.png")
-def scores_map_png(model: str = Query("woe", description="woe | xgboost")):
+def scores_map_png(model: str = Query("woe", description="woe | xgboost | blend")):
     """Голый растр перцентилей для оверлея на карте интерфейса (по выбранной модели)."""
     _, pct = _pick(model)
     if model not in _MAP_PNG_CACHE:
@@ -241,11 +255,11 @@ def scores_map_png(model: str = Query("woe", description="woe | xgboost")):
 
 
 @app.get("/api/scores.csv")
-def scores_csv(model: str = Query("woe", description="woe | xgboost")):
+def scores_csv(model: str = Query("woe", description="woe | xgboost | blend")):
     """Все 35 694 ячейки с оценками, для ArcGIS (Р-5).
 
     Колонки: x, y, latitude, longitude, score, percentile.
-    score — сырая оценка выбранной модели (сумма WoE или сумма деревьев XGBoost; не вероятность);
+    score — сырая оценка выбранной модели (сумма WoE, сумма деревьев XGBoost или среднее перцентилей двух методов; не вероятность);
     percentile — ранг этой суммы среди всех ячеек (0..1),
     то же значение, что /api/cell отдаёт как "score".
     """

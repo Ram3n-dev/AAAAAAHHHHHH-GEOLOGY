@@ -32,6 +32,12 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import 'leaflet/dist/leaflet.css'
 import '../styles/MapPage.css'
+
+// Иконка маркера – отдельным L.Icon, а не через Icon.Default:
+// дефолтная иконка Leaflet дописывает свой imagePath к заданному URL,
+// и под Vite получается двойной путь вида
+// /node_modules/leaflet/dist/images//node_modules/leaflet/dist/images/marker-icon.png.
+// У обычного L.Icon такого дописывания нет.
 const depositIcon = new L.Icon({
   iconUrl: markerIcon,
   iconRetinaUrl: markerIcon2x,
@@ -41,12 +47,18 @@ const depositIcon = new L.Icon({
   popupAnchor: [1, -34],
   shadowSize: [41, 41],
 })
+
 const DEFAULT_BOUNDS_PADDING = [40, 40]
 const MAX_FIT_ZOOM = 12
+
+// Границы картинки с оценками: охват центров ячеек площади.
+// Сетка задана в метрах (EPSG:32646), так что это обзорная карта,
+// а не геопривязанный растр.
 const SCORES_BOUNDS = [
   [58.5, 92.3],
   [60.6, 95.0],
 ]
+
 function isValidPosition(position) {
   return (
     Array.isArray(position) &&
@@ -61,46 +73,62 @@ function isValidPosition(position) {
     position[1] <= 180
   )
 }
+
 function MapViewport({ allPositions }) {
   const map = useMap()
+
   useEffect(() => {
     if (!allPositions || allPositions.length === 0) return
+
     map.fitBounds(allPositions, {
       padding: DEFAULT_BOUNDS_PADDING,
       maxZoom: MAX_FIT_ZOOM,
     })
   }, [map, allPositions])
+
   return null
 }
+
+// Клик по карточке месторождения в сайдбаре: долететь до маркера.
 function MapFlyTo({ target }) {
   const map = useMap()
+
   useEffect(() => {
     if (!target || !isValidPosition([target.latitude, target.longitude])) {
       return
     }
+
     map.flyTo([target.latitude, target.longitude], Math.max(map.getZoom(), 9))
   }, [map, target])
+
   return null
 }
+
+// Щелчок по карте: запрос оценки для ближайшей ячейки.
 function MapClickHandler({ onPickCell }) {
   useMapEvents({
     click(event) {
       onPickCell(event.latlng.lat, event.latlng.lng)
     },
   })
+
   return null
 }
+
 function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
   const map = useMap()
   const { setMapZoom } = useMapStore()
+
   const handleZoomIn = () => {
     map.zoomIn()
     setMapZoom(map.getZoom() + 1)
   }
+
   const handleZoomOut = () => {
     map.zoomOut()
     setMapZoom(Math.max(0, map.getZoom() - 1))
   }
+
   const handleFitBounds = () => {
     if (allPositions.length > 0) {
       map.fitBounds(allPositions, {
@@ -109,6 +137,7 @@ function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
       })
     }
   }
+
   return (
     <div className="map-controls">
       <button
@@ -120,6 +149,7 @@ function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
       >
         <ZoomIn size={19} />
       </button>
+
       <button
         type="button"
         className="control-btn"
@@ -129,6 +159,7 @@ function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
       >
         <ZoomOut size={19} />
       </button>
+
       <button
         type="button"
         className="control-btn"
@@ -138,7 +169,9 @@ function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
       >
         <Maximize2 size={18} />
       </button>
+
       <div className="map-controls-divider" />
+
       <button
         type="button"
         className={`control-btn ${
@@ -153,6 +186,7 @@ function MapControls({ allPositions, baseLayer, onToggleBaseLayer }) {
     </div>
   )
 }
+
 function LayerToggle({
   checked,
   onChange,
@@ -171,13 +205,16 @@ function LayerToggle({
       >
         <Icon size={17} />
       </span>
+
       <span className="layer-copy">
         <span className="layer-title">{title}</span>
         <span className="layer-description">{description}</span>
       </span>
+
       {Number.isFinite(count) && (
         <span className="layer-count">{count}</span>
       )}
+
       <input
         className="layer-checkbox"
         type="checkbox"
@@ -185,12 +222,14 @@ function LayerToggle({
         onChange={(event) => onChange(event.target.checked)}
         aria-label={title}
       />
+
       <span className="layer-switch" aria-hidden="true">
         <span />
       </span>
     </label>
   )
 }
+
 const FEATURE_NAMES = {
   elevation: { title: 'Высота над уровнем моря', unit: 'м' },
   magnetic: { title: 'Магнитное поле', unit: 'нТл' },
@@ -199,6 +238,7 @@ const FEATURE_NAMES = {
   dist_fault_km: { title: 'Расстояние до ближайшего разлома', unit: 'км' },
   dist_contact_km: { title: 'Расстояние до границы разных пород', unit: 'км' },
 }
+
 const LITHOLOGY_NAMES = {
   terrigenous_metaterrigenous: 'терригенные и метатерригенные породы',
   mixed_terrigenous_carbonate: 'смешанные терригенно-карбонатные породы',
@@ -210,6 +250,7 @@ const LITHOLOGY_NAMES = {
   cover: 'рыхлые отложения чехла',
   unknown: 'тип не определён',
 }
+
 const MODEL_TEXT = {
   woe: {
     label: 'Веса доказательств',
@@ -219,7 +260,18 @@ const MODEL_TEXT = {
     label: 'Градиентный бустинг',
     hint: 'Ансамбль решающих деревьев, вклад признаков рассчитан по Шепли.',
   },
+  blend: {
+    label: 'Совместная оценка',
+    hint: 'Среднее положение участка в рейтингах двух методов: весов доказательств и градиентного бустинга.',
+  },
 }
+
+function agreementOf(difference) {
+  if (difference < 0.1) return { text: 'Методы согласуются', color: '#15803d' }
+  if (difference < 0.3) return { text: 'Методы расходятся умеренно', color: '#ca8a04' }
+  return { text: 'Методы расходятся сильно', color: '#b91c1c' }
+}
+
 function formatFeatureValue(feature, value) {
   if (value === null || value === undefined) return 'нет данных'
   if (feature === 'lithology_group') {
@@ -229,19 +281,99 @@ function formatFeatureValue(feature, value) {
   const number = typeof value === 'number' ? Number(value.toFixed(2)) : value
   return unit ? `${number} ${unit}` : String(number)
 }
+
 function levelOf(score) {
   if (score >= 0.9) return { text: 'Очень высокая', color: '#15803d' }
   if (score >= 0.7) return { text: 'Высокая', color: '#65a30d' }
   if (score >= 0.4) return { text: 'Средняя', color: '#ca8a04' }
   return { text: 'Низкая', color: '#b91c1c' }
 }
+
 function strengthOf(ratio) {
   if (ratio >= 0.6) return 'сильное'
   if (ratio >= 0.25) return 'умеренное'
   return 'слабое'
 }
+
+
+function FactorMark({ contribution, ratio }) {
+  const up = contribution >= 0
+  return (
+    <span
+      style={{ color: up ? '#15803d' : '#b91c1c', whiteSpace: 'nowrap' }}
+      title={`${up ? 'Повышает' : 'Понижает'} оценку, влияние ${strengthOf(ratio)}`}
+    >
+      {(up ? '▲' : '▼').repeat(ratio >= 0.6 ? 3 : ratio >= 0.25 ? 2 : 1)}
+    </span>
+  )
+}
+
+function prepareFactors(items) {
+  const sorted = [...(items || [])].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
+  const maxAbs = Math.max(...sorted.map((c) => Math.abs(c.contribution)), 1e-9)
+  return sorted.map((item) => ({ ...item, ratio: Math.abs(item.contribution) / maxAbs }))
+}
+
+const CELL_STYLE = { padding: '2px 0', verticalAlign: 'top', fontSize: 12, lineHeight: 1.25 }
+
+function FactorTable({ items }) {
+  return (
+    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <tbody>
+        {prepareFactors(items).map((item) => (
+          <tr key={item.feature}>
+            <td style={CELL_STYLE}>
+              {FEATURE_NAMES[item.feature]?.title || item.feature}
+              <div style={{ color: '#64748b' }}>{formatFeatureValue(item.feature, item.value)}</div>
+            </td>
+            <td style={{ ...CELL_STYLE, textAlign: 'right', paddingLeft: 8 }}>
+              <FactorMark contribution={item.contribution} ratio={item.ratio} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+function BlendFactorTable({ woe, xgboost }) {
+  const woeRows = prepareFactors(woe)
+  const xgbByName = Object.fromEntries(prepareFactors(xgboost).map((item) => [item.feature, item]))
+  return (
+    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <thead>
+        <tr style={{ fontSize: 11, color: '#64748b', textAlign: 'right' }}>
+          <th style={{ fontWeight: 400, textAlign: 'left' }}>Фактор</th>
+          <th style={{ fontWeight: 400, paddingLeft: 6 }}>Веса</th>
+          <th style={{ fontWeight: 400, paddingLeft: 6 }}>Бустинг</th>
+        </tr>
+      </thead>
+      <tbody>
+        {woeRows.map((item) => {
+          const other = xgbByName[item.feature]
+          return (
+            <tr key={item.feature}>
+              <td style={CELL_STYLE}>
+                {FEATURE_NAMES[item.feature]?.title || item.feature}
+                <div style={{ color: '#64748b' }}>{formatFeatureValue(item.feature, item.value)}</div>
+              </td>
+              <td style={{ ...CELL_STYLE, textAlign: 'right', paddingLeft: 6 }}>
+                <FactorMark contribution={item.contribution} ratio={item.ratio} />
+              </td>
+              <td style={{ ...CELL_STYLE, textAlign: 'right', paddingLeft: 6 }}>
+                {other ? <FactorMark contribution={other.contribution} ratio={other.ratio} /> : '—'}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
 function CellPopupContent({ cell, modelLabel }) {
   if (!cell) return null
+
   if (cell.loading) {
     return (
       <div className="popup-content">
@@ -250,6 +382,7 @@ function CellPopupContent({ cell, modelLabel }) {
       </div>
     )
   }
+
   if (cell.error) {
     return (
       <div className="popup-content">
@@ -258,86 +391,88 @@ function CellPopupContent({ cell, modelLabel }) {
       </div>
     )
   }
+
   const data = cell.data
   if (!data) return null
+
   const percent = Math.round(data.score * 100)
   const level = levelOf(data.score)
   const isShap = data.method === 'TreeSHAP'
-  const contributions = [...(data.contributions || [])].sort(
-    (a, b) => Math.abs(b.contribution) - Math.abs(a.contribution)
-  )
-  const maxAbs = Math.max(...contributions.map((c) => Math.abs(c.contribution)), 1e-9)
+  const isBlend = data.method === 'blend' && data.components
+  const agreement = isBlend ? agreementOf(data.components.difference) : null
+  const small = { margin: '4px 0', fontSize: 12, lineHeight: 1.3 }
+
   return (
-    <div className="popup-content cell-popup" style={{ maxWidth: 300 }}>
-      <h4>{data.deposit_name || 'Участок 1 × 1 км'}</h4>
-      <div style={{ margin: '6px 0 2px' }}>
-        <div style={{ fontSize: 13, color: '#475569' }}>Перспективность участка</div>
-        <div style={{ fontSize: 20, fontWeight: 700, color: level.color }}>{level.text}</div>
-        <div style={{ fontSize: 13 }}>
-          Оценка выше, чем на <strong>{percent} %</strong> площади
-        </div>
-        <div style={{ height: 8, borderRadius: 4, background: '#e2e8f0', marginTop: 4 }}>
-          <div style={{ height: 8, borderRadius: 4, width: `${percent}%`, background: level.color }} />
-        </div>
+    <div
+      className="popup-content cell-popup"
+      style={{ width: isBlend ? 270 : 240, maxHeight: '55vh', overflowY: 'auto', paddingRight: 2, fontSize: 12, lineHeight: 1.3 }}
+    >
+      <h4 style={{ margin: '0 0 4px', fontSize: 14 }}>{data.deposit_name || 'Участок 1 × 1 км'}</h4>
+
+      <div style={{ fontSize: 17, fontWeight: 700, color: level.color }}>{level.text}</div>
+      <div style={{ fontSize: 12 }}>Выше, чем на <strong>{percent} %</strong> площади</div>
+      <div style={{ height: 6, borderRadius: 3, background: '#e2e8f0', margin: '4px 0 6px' }}>
+        <div style={{ height: 6, borderRadius: 3, width: `${percent}%`, background: level.color }} />
       </div>
-      <p className="cell-popup-hint" style={{ margin: '6px 0' }}>
-        Оценка показывает положение участка в общем ранжировании и не является вероятностью
-        обнаружения золота. Решение остаётся за геологом.
-      </p>
+
+      {isBlend && (
+        <div style={small}>
+          Веса доказательств: <strong>{Math.round(data.components.woe.score * 100)} %</strong>
+          {' · '}
+          Бустинг: <strong>{Math.round(data.components.xgboost.score * 100)} %</strong>
+          <div style={{ color: agreement.color }}>{agreement.text}</div>
+        </div>
+      )}
+
       {data.is_deposit && (
-        <p style={{ margin: '6px 0', fontSize: 12 }}>
-          <strong>На участке расположено известное месторождение.</strong> Оно использовалось
-          при построении модели, поэтому оценка завышена.
+        <p style={small}>
+          <strong>Здесь находится известное месторождение.</strong> Оно участвовало в построении
+          модели, поэтому оценка завышена.
         </p>
       )}
-      {contributions.length > 0 && (
-        <>
-          <p className="cell-popup-subheading" style={{ marginBottom: 2 }}>Факторы, определившие оценку</p>
-          {contributions.map((item) => {
-            const up = item.contribution >= 0
-            const name = FEATURE_NAMES[item.feature]?.title || item.feature
-            const ratio = Math.abs(item.contribution) / maxAbs
-            return (
-              <div key={item.feature} style={{ margin: '5px 0' }}>
-                <div style={{ fontSize: 12 }}>
-                  <strong>{name}:</strong> {formatFeatureValue(item.feature, item.value)}
-                </div>
-                <div style={{ fontSize: 12, color: up ? '#15803d' : '#b91c1c' }}>
-                  {up ? 'Повышает' : 'Понижает'} оценку, влияние {strengthOf(ratio)}
-                </div>
-                <div
-                  style={{
-                    height: 4,
-                    borderRadius: 2,
-                    width: `${Math.max(4, ratio * 100)}%`,
-                    background: up ? '#22c55e' : '#ef4444',
-                  }}
-                />
-              </div>
-            )
-          })}
-        </>
+
+      <p className="cell-popup-subheading" style={{ margin: '6px 0 2px', fontSize: 12 }}>
+        Что повлияло на оценку
+      </p>
+      <p style={{ margin: '0 0 2px', fontSize: 11, color: '#64748b' }}>
+        ▲ повышает, ▼ понижает; число стрелок — сила влияния
+      </p>
+      {isBlend ? (
+        <BlendFactorTable woe={data.components.woe.contributions} xgboost={data.components.xgboost.contributions} />
+      ) : (
+        <FactorTable items={data.contributions} />
       )}
-      <details style={{ marginTop: 8, fontSize: 12 }}>
+
+      <p style={{ ...small, color: '#64748b', marginTop: 6 }}>
+        Это положение участка в рейтинге, а не вероятность найти золото.
+      </p>
+
+      <details style={{ fontSize: 12 }}>
         <summary style={{ cursor: 'pointer' }}>Расчётные величины</summary>
-        <p style={{ margin: '4px 0' }}>Метод: {modelLabel}</p>
-        <p style={{ margin: '4px 0' }}>Исходная оценка модели: {data.score_raw.toFixed(3)}</p>
-        {isShap && (
-          <p style={{ margin: '4px 0' }}>Базовое значение: {data.base_value.toFixed(3)}</p>
+        <p style={small}>Метод: {modelLabel}</p>
+        {isBlend ? (
+          <>
+            <p style={small}>Среднее положение в двух рейтингах: {data.score_raw.toFixed(3)}</p>
+            <p style={small}>
+              Веса доказательств, сумма: {data.components.woe.score_raw.toFixed(2)}. Бустинг, сумма:{' '}
+              {data.components.xgboost.score_raw.toFixed(2)}, базовое значение{' '}
+              {data.components.xgboost.base_value.toFixed(2)}.
+            </p>
+          </>
+        ) : (
+          <>
+            <p style={small}>Исходная оценка модели: {data.score_raw.toFixed(3)}</p>
+            {isShap && <p style={small}>Базовое значение: {data.base_value.toFixed(3)}</p>}
+          </>
         )}
-        <p style={{ margin: '4px 0' }}>
+        <p style={small}>
           Положение в ранжировании: {data.score.toFixed(3)}. Блок пространственной проверки: {data.fold_id}.
         </p>
-        {contributions.map((item) => (
-          <p key={item.feature} style={{ margin: '2px 0' }}>
-            {FEATURE_NAMES[item.feature]?.title || item.feature}:{' '}
-            {item.contribution > 0 ? '+' : ''}{item.contribution.toFixed(2)}
-          </p>
-        ))}
       </details>
     </div>
   )
 }
+
 function MapPage() {
   const {
     selectedArea,
@@ -345,6 +480,7 @@ function MapPage() {
     mapCenter,
     mapZoom,
   } = useMapStore()
+
   const [deposits, setDeposits] = useState([])
   const [depositsStatus, setDepositsStatus] = useState('loading')
   const [depositsError, setDepositsError] = useState('')
@@ -357,7 +493,9 @@ function MapPage() {
   const [models, setModels] = useState([
     { id: 'woe', available: true },
     { id: 'xgboost', available: false },
+    { id: 'blend', available: false },
   ])
+
   const loadDeposits = useCallback(async () => {
     setDepositsStatus('loading')
     setDepositsError('')
@@ -374,16 +512,20 @@ function MapPage() {
       )
     }
   }, [])
+
   useEffect(() => {
     loadDeposits()
   }, [loadDeposits])
+
   useEffect(() => {
     getModels()
       .then((list) => Array.isArray(list) && setModels(list))
       .catch(() => {})
   }, [])
+
   const modelInfo = models.find((m) => m.id === model)
   const modelLabel = MODEL_TEXT[model]?.label || model
+
   const depositPositions = useMemo(
     () =>
       deposits
@@ -391,10 +533,12 @@ function MapPage() {
         .filter((position) => isValidPosition(position)),
     [deposits]
   )
+
   const allPositions = useMemo(
     () => [...depositPositions],
     [depositPositions]
   )
+
   const handlePickCell = useCallback(async (latitude, longitude, pickModel = model) => {
     setClickedCell({ latitude, longitude, loading: true, data: null, error: '' })
     try {
@@ -415,6 +559,8 @@ function MapPage() {
       })
     }
   }, [model])
+
+
   const handleChangeModel = (nextModel) => {
     if (nextModel === model) return
     setModel(nextModel)
@@ -422,11 +568,13 @@ function MapPage() {
       handlePickCell(clickedCell.latitude, clickedCell.longitude, nextModel)
     }
   }
+
   const handleToggleBaseLayer = () => {
     setBaseLayer((current) =>
       current === 'standard' ? 'humanitarian' : 'standard'
     )
   }
+
   const handleSelectDeposit = (deposit) => {
     const isSelected = selectedArea?.name === deposit.name
     setSelectedArea(isSelected ? null : deposit)
@@ -434,15 +582,18 @@ function MapPage() {
       handlePickCell(deposit.latitude, deposit.longitude)
     }
   }
+
   const handleClearSelection = () => {
     setSelectedArea(null)
     setClickedCell(null)
   }
+
   const enabledLayersCount = [
     showDeposits,
     showScores,
     showSeismicData,
   ].filter(Boolean).length
+
   return (
     <div className="map-page">
       <aside className="map-sidebar">
@@ -455,6 +606,7 @@ function MapPage() {
             <p>Енисейский кряж – перспективность золота</p>
           </div>
         </div>
+
         <div className="map-sidebar-content">
           <section className="sidebar-section">
             <div className="section-heading">
@@ -463,14 +615,14 @@ function MapPage() {
                 <p>Определяет карту и пояснения к оценке</p>
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {models.map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   className={`clear-selection-btn ${model === m.id ? 'active' : ''}`}
                   style={{
-                    flex: 1,
+                    flex: '1 1 40%',
                     justifyContent: 'center',
                     opacity: m.available ? 1 : 0.45,
                     outline: model === m.id ? '2px solid #5eead4' : 'none',
@@ -484,6 +636,7 @@ function MapPage() {
               ))}
             </div>
           </section>
+
           <section className="sidebar-section">
             <div className="section-heading">
               <div>
@@ -492,12 +645,14 @@ function MapPage() {
               </div>
               <span className="section-count">{deposits.length}</span>
             </div>
+
             {depositsStatus === 'loading' && (
               <div className="map-empty-state">
                 <MapPinned size={22} />
                 <p>Загрузка списка месторождений…</p>
               </div>
             )}
+
             {depositsStatus === 'error' && (
               <div className="map-empty-state">
                 <MapPinned size={22} />
@@ -511,6 +666,7 @@ function MapPage() {
                 </button>
               </div>
             )}
+
             {depositsStatus === 'ready' && (
               <div className="areas-list">
                 {deposits.length === 0 ? (
@@ -521,6 +677,7 @@ function MapPage() {
                 ) : (
                   deposits.map((deposit) => {
                     const isSelected = selectedArea?.name === deposit.name
+
                     return (
                       <button
                         type="button"
@@ -535,10 +692,12 @@ function MapPage() {
                           className="area-color-indicator"
                           style={{ backgroundColor: '#5eead4' }}
                         />
+
                         <span className="area-card-content">
                           <span className="area-header">
                             <span className="area-name">{deposit.name}</span>
                           </span>
+
                           <span className="area-details">
                             <span className="area-detail">
                               <span>Блок проверки</span>
@@ -553,6 +712,7 @@ function MapPage() {
                             </span>
                           </span>
                         </span>
+
                         {isSelected && (
                           <span className="area-selected-icon">
                             <Check size={15} />
@@ -564,6 +724,7 @@ function MapPage() {
                 )}
               </div>
             )}
+
             {selectedArea && (
               <button
                 type="button"
@@ -575,6 +736,7 @@ function MapPage() {
               </button>
             )}
           </section>
+
           <section className="sidebar-section layers-section">
             <div className="section-heading">
               <div>
@@ -585,6 +747,7 @@ function MapPage() {
                 {enabledLayersCount}/3
               </span>
             </div>
+
             <div className="layers-list">
               <LayerToggle
                 checked={showScores}
@@ -594,6 +757,7 @@ function MapPage() {
                 description={`Метод: ${modelLabel}`}
                 color="#5eead4"
               />
+
               <LayerToggle
                 checked={showDeposits}
                 onChange={setShowDeposits}
@@ -603,6 +767,7 @@ function MapPage() {
                 count={deposits.length}
                 color="#60a5fa"
               />
+
               <LayerToggle
                 checked={showSeismicData}
                 onChange={setShowSeismicData}
@@ -612,6 +777,7 @@ function MapPage() {
                 color="#fbbf24"
               />
             </div>
+
             {showSeismicData && (
               <div className="layer-notice">
                 <Activity size={16} />
@@ -621,6 +787,7 @@ function MapPage() {
               </div>
             )}
           </section>
+
           <section className="sidebar-section legend-section">
             <div className="section-heading">
               <div>
@@ -629,6 +796,7 @@ function MapPage() {
               </div>
               <CircleDot size={18} className="legend-heading-icon" />
             </div>
+
             <div className="legend-list">
               <div className="legend-item legend-gradient-row">
                 <span className="legend-gradient" aria-hidden="true" />
@@ -650,6 +818,7 @@ function MapPage() {
             </div>
           </section>
         </div>
+
         <div className="map-sidebar-footer">
           <span className="map-status-dot" />
           <span>Источник: сервер GeoLens</span>
@@ -658,6 +827,7 @@ function MapPage() {
           </span>
         </div>
       </aside>
+
       <main className="map-container">
         <div className="map-top-overlay">
           <div className="map-object-summary">
@@ -667,10 +837,37 @@ function MapPage() {
             </span>
             <span>
               <CircleDot size={14} />
-              Нажатие на карту показывает оценку участка
+              Щелчок по карте показывает оценку участка
             </span>
           </div>
         </div>
+
+        <div
+          style={{
+            position: 'absolute',
+            right: 6,
+            bottom: 4,
+            zIndex: 1000,
+            fontSize: 10,
+            lineHeight: 1.2,
+            padding: '1px 5px',
+            borderRadius: 3,
+            background: 'rgba(255,255,255,0.55)',
+            color: 'rgba(30,41,59,0.6)',
+            pointerEvents: 'auto',
+          }}
+        >
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: 'inherit', textDecoration: 'none' }}
+          >
+            © OpenStreetMap
+          </a>
+          {baseLayer === 'humanitarian' ? ', HOT' : ''}
+        </div>
+
         <MapContainer
           center={mapCenter}
           zoom={mapZoom}
@@ -690,9 +887,13 @@ function MapPage() {
               url="https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
             />
           )}
+
           <MapViewport allPositions={allPositions} />
+
           <MapFlyTo target={selectedArea} />
+
           <MapClickHandler onPickCell={handlePickCell} />
+
           {showScores && (
             <ImageOverlay
               key={model}
@@ -702,6 +903,7 @@ function MapPage() {
               zIndex={10}
             />
           )}
+
           {showDeposits &&
             deposits.map((deposit) => (
               <Marker
@@ -714,9 +916,12 @@ function MapPage() {
                 }}
               />
             ))}
+
           {clickedCell && (
             <Popup
               position={[clickedCell.latitude, clickedCell.longitude]}
+              minWidth={240}
+              maxWidth={280}
               eventHandlers={{
                 remove: () => setClickedCell(null),
               }}
@@ -724,43 +929,16 @@ function MapPage() {
               <CellPopupContent cell={clickedCell} modelLabel={modelLabel} />
             </Popup>
           )}
+
           <MapControls
             allPositions={allPositions}
             baseLayer={baseLayer}
             onToggleBaseLayer={handleToggleBaseLayer}
           />
         </MapContainer>
-        <div
-          className="map-live-label map-attribution-badge"
-          style={{
-            position: 'absolute',
-            right: 12,
-            bottom: 12,
-            zIndex: 1000,
-            opacity: 0.58,
-            fontSize: 11,
-            padding: '5px 8px',
-            borderRadius: 8,
-            boxShadow: 'none',
-            pointerEvents: 'auto',
-          }}
-        >
-          <span className="map-status-dot" />
-          <span>
-            Основа:{' '}
-            <a
-              href="https://www.openstreetmap.org/copyright"
-              target="_blank"
-              rel="noreferrer"
-              style={{ color: 'inherit', textDecoration: 'underline' }}
-            >
-              © OpenStreetMap
-            </a>
-            {baseLayer === 'humanitarian' ? ', стиль HOT' : ''}
-          </span>
-        </div>
       </main>
     </div>
   )
 }
+
 export default MapPage
