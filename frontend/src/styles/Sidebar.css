@@ -279,4 +279,25 @@
     width: 38px;
     height: 38px;
   }
-}
+}/* строгая навигация GeoLens */
+.sidebar{background:#202342;border-right:1px solid #464866}.sidebar-header{border-bottom:1px solid #464866}.sidebar-logo{color:#2e9cca;filter:none}.sidebar-title{font-weight:800;letter-spacing:1px}.sidebar-link{border-radius:0;color:#bfc3d4}.sidebar-link:hover{background:#30345e;color:#fff}.sidebar-link.active{background:rgba(46,156,202,.13);border-color:rgba(46,156,202,.4);color:#56b8df}.sidebar-link.active::before{border-radius:0;background:#2e9cca}.sidebar-footer{display:flex;align-items:center;gap:8px;padding:16px 12px;border-top:1px solid #464866;color:#9297b0;font:600 9px 'Roboto Mono',monospace;letter-spacing:.8px}.sidebar-footer span:last-child{margin-left:auto}.sidebar-status-dot{width:7px;height:7px;background:#2e9cca;box-shadow:0 0 9px #2e9cca}
+
+/* Graphite / mineral lime navigation */
+.sidebar{background:#1d2225;border-color:#474b4f}
+.sidebar-header{border-color:#474b4f}
+.sidebar-logo{color:#86c232;filter:none}
+.sidebar-title{font-family:'Oswald',sans-serif;font-size:24px;font-weight:500;letter-spacing:1.6px;text-transform:uppercase}
+.sidebar-link{border-radius:0;color:#aeb5aa;letter-spacing:.015em}
+.sidebar-link:hover{background:#2b3133;color:#eef0eb}
+.sidebar-link.active{background:rgba(134,194,50,.12);border-color:rgba(134,194,50,.4);color:#a5d65b}
+.sidebar-link.active::before{background:#86c232;border-radius:0}
+.sidebar-footer{border-color:#474b4f;color:#929990}
+.sidebar-status-dot{background:#86c232;box-shadow:0 0 8px rgba(134,194,50,.45)}
+
+/* Sidebar palette lock */
+.sidebar{background:#222629!important;border-color:#474B4F!important;color:#FFFFFF!important}
+.sidebar-header,.sidebar-footer{border-color:#474B4F!important;color:#FFFFFF!important}
+.sidebar-logo,.sidebar-status-dot{color:#86C232!important;background-color:#86C232!important}
+.sidebar-link{color:#eef0eb!important;border-radius:0!important}
+.sidebar-link:hover,.sidebar-link.active{background:#61892F!important;border-color:#86C232!important;color:#FFFFFF!important}
+.sidebar-link.active::before{background:#86C232!important}

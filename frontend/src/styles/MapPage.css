@@ -1,18 +1,19 @@
 
 /* =========================================
-   GeoLens Dark Pro — MapPage.css
-   Панель участков, слои, легенда и карта
+   GeoLens — MapPage
+   Graphite + Mineral Lime
    ========================================= */
 
 .map-page {
-  --map-bg: #0b1118;
-  --map-panel: #111a24;
-  --map-card: #16222e;
-  --map-hover: #1b2a37;
-  --map-border: #283847;
-  --map-text: #e6edf3;
-  --map-muted: #91a4b7;
-  --map-accent: #5eead4;
+  --map-bg: #222629;
+  --map-panel: #1d2225;
+  --map-card: #292e30;
+  --map-hover: #303735;
+  --map-border: #474b4f;
+  --map-text: #eef0eb;
+  --map-muted: #929891;
+  --map-accent: #86c232;
+  --map-accent-dark: #61892f;
 
   display: flex;
   width: 100%;
@@ -21,7 +22,7 @@
   overflow: hidden;
   background: var(--map-bg);
   color: var(--map-text);
-  font-family: inherit;
+  font-family: 'IBM Plex Sans', sans-serif;
 }
 
 .map-page *,
@@ -30,7 +31,9 @@
   box-sizing: border-box;
 }
 
-/* Боковая панель */
+/* =========================================
+   SIDEBAR
+   ========================================= */
 
 .map-sidebar {
   position: relative;
@@ -53,7 +56,7 @@
   border-bottom: 1px solid var(--map-border);
   background: linear-gradient(
     135deg,
-    rgba(94, 234, 212, 0.07),
+    rgba(134, 194, 50, 0.09),
     transparent 75%
   );
 }
@@ -64,18 +67,19 @@
   width: 42px;
   height: 42px;
   place-items: center;
-  border: 1px solid rgba(94, 234, 212, 0.2);
-  border-radius: 12px;
-  background: rgba(94, 234, 212, 0.09);
+  border: 1px solid rgba(134, 194, 50, 0.4);
+  background: rgba(134, 194, 50, 0.1);
   color: var(--map-accent);
 }
 
 .map-sidebar-heading h2 {
   margin: 0 0 4px;
   color: var(--map-text);
+  font-family: 'Oswald', sans-serif;
   font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.4px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .map-sidebar-heading p,
@@ -93,16 +97,19 @@
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #35495b transparent;
+  scrollbar-color: var(--map-accent-dark) var(--map-panel);
 }
 
 .map-sidebar-content::-webkit-scrollbar {
   width: 6px;
 }
 
+.map-sidebar-content::-webkit-scrollbar-track {
+  background: var(--map-panel);
+}
+
 .map-sidebar-content::-webkit-scrollbar-thumb {
-  border-radius: 8px;
-  background: #35495b;
+  background: var(--map-accent-dark);
 }
 
 .sidebar-section {
@@ -122,8 +129,11 @@
 .section-heading h3 {
   margin: 0 0 4px;
   color: var(--map-text);
+  font-family: 'Oswald', sans-serif;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
 }
 
 .section-count {
@@ -135,7 +145,6 @@
   height: 25px;
   padding: 0 8px;
   border: 1px solid var(--map-border);
-  border-radius: 8px;
   background: var(--map-card);
   color: var(--map-accent);
   font-size: 12px;
@@ -143,12 +152,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Карточки участков */
+/* =========================================
+   DEPOSIT CARDS
+   ========================================= */
 
 .areas-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   width: 100%;
   min-width: 0;
 }
@@ -162,21 +173,27 @@
   min-width: 0;
   padding: 13px 11px;
   border: 1px solid var(--map-border);
-  border-radius: 11px;
-  background: #101923;
+  background: var(--map-bg);
   color: var(--map-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 0.18s ease,
-    background 0.18s ease,
-    transform 0.18s ease;
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s ease;
 }
 
 .area-card:hover {
-  border-color: #456273;
+  border-color: var(--map-accent-dark);
   background: var(--map-hover);
+  transform: translateX(2px);
+}
+
+.area-card.active {
+  border-color: var(--map-accent);
+  background: rgba(134, 194, 50, 0.1);
+  box-shadow: inset 3px 0 0 var(--map-accent);
 }
 
 .area-card:focus-visible,
@@ -186,18 +203,12 @@
   outline-offset: 3px;
 }
 
-.area-card.active {
-  border-color: var(--map-accent);
-  background: rgba(94, 234, 212, 0.07);
-  box-shadow: inset 3px 0 0 var(--map-accent);
-}
-
 .area-color-indicator {
   flex: 0 0 3px;
   width: 3px;
-  align-self: stretch;
   min-height: 35px;
-  border-radius: 4px;
+  align-self: stretch;
+  background: var(--map-accent);
 }
 
 .area-card-content {
@@ -216,7 +227,7 @@
 
 .area-name {
   min-width: 0;
-  color: #f0f6fc;
+  color: var(--map-text);
   font-size: 13px;
   font-weight: 650;
   line-height: 1.5;
@@ -229,28 +240,26 @@
   align-items: center;
   padding: 4px 7px;
   border: 1px solid transparent;
-  border-radius: 6px;
   font-size: 10px;
   font-weight: 650;
-  line-height: 1.3;
 }
 
 .priority-high {
-  border-color: rgba(248, 113, 113, 0.25);
+  border-color: rgba(248, 113, 113, 0.35);
   background: rgba(248, 113, 113, 0.12);
-  color: #fca5a5;
+  color: #f87171;
 }
 
 .priority-medium {
-  border-color: rgba(251, 191, 36, 0.25);
+  border-color: rgba(251, 191, 36, 0.35);
   background: rgba(251, 191, 36, 0.1);
-  color: #fcd34d;
+  color: #fbbf24;
 }
 
 .priority-low {
-  border-color: rgba(52, 211, 153, 0.25);
+  border-color: rgba(52, 211, 153, 0.35);
   background: rgba(52, 211, 153, 0.1);
-  color: #6ee7b7;
+  color: #34d399;
 }
 
 .priority-default {
@@ -285,7 +294,7 @@
 
 .area-detail strong {
   max-width: 62%;
-  color: #dbe6ef;
+  color: #d4dbcf;
   font-size: 12px;
   font-weight: 550;
   text-align: right;
@@ -299,10 +308,13 @@
   height: 22px;
   place-items: center;
   align-self: flex-start;
-  border-radius: 50%;
-  background: rgba(94, 234, 212, 0.14);
+  background: rgba(134, 194, 50, 0.16);
   color: var(--map-accent);
 }
+
+/* =========================================
+   BUTTONS
+   ========================================= */
 
 .clear-selection-btn {
   display: flex;
@@ -314,22 +326,31 @@
   margin-top: 12px;
   padding: 8px 12px;
   border: 1px solid var(--map-border);
-  border-radius: 9px;
   background: transparent;
   color: var(--map-muted);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
-.clear-selection-btn:hover {
-  border-color: #496477;
-  background: var(--map-card);
-  color: var(--map-text);
+.clear-selection-btn:hover,
+.clear-selection-btn.active {
+  border-color: var(--map-accent);
+  background: rgba(134, 194, 50, 0.1);
+  color: var(--map-accent);
 }
 
-/* Слои */
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* =========================================
+   LAYERS
+   ========================================= */
 
 .layers-list {
   display: flex;
@@ -338,19 +359,18 @@
 }
 
 .map-layer {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
   padding: 11px 9px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #101923;
+  border: 1px solid var(--map-border);
+  background: var(--map-bg);
   cursor: pointer;
   transition:
-    background 0.18s ease,
-    border-color 0.18s ease;
-  position: relative;
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .map-layer:hover {
@@ -358,7 +378,8 @@
 }
 
 .map-layer.is-enabled {
-  border-color: rgba(94, 234, 212, 0.1);
+  border-color: rgba(134, 194, 50, 0.6);
+  background: rgba(134, 194, 50, 0.055);
 }
 
 .layer-symbol {
@@ -367,8 +388,7 @@
   width: 34px;
   height: 34px;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--layer-color) 22%, transparent);
-  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--layer-color) 30%, transparent);
   background: color-mix(in srgb, var(--layer-color) 10%, transparent);
   color: var(--layer-color);
 }
@@ -382,7 +402,7 @@
 }
 
 .layer-title {
-  color: #e4edf5;
+  color: var(--map-text);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
@@ -404,9 +424,8 @@
   min-width: 22px;
   height: 22px;
   padding: 0 5px;
-  border-radius: 6px;
-  background: #1d2b38;
-  color: #b9c9d8;
+  background: var(--map-card);
+  color: var(--map-muted);
   font-size: 11px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -421,7 +440,6 @@
   opacity: 0;
   pointer-events: none;
 }
-
 .layer-switch {
   position: relative;
   display: block;
@@ -429,10 +447,9 @@
   width: 31px;
   height: 18px;
   margin-left: 1px;
-  border: 1px solid #435365;
-  border-radius: 20px;
-  background: #253341;
-  transition: background 0.18s ease;
+  border: 1px solid #62695d;
+  background: var(--map-card);
+  transition: background 0.2s ease;
 }
 
 .layer-switch > span {
@@ -441,21 +458,20 @@
   left: 2px;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
-  background: #a6b5c3;
+  background: #aeb5a7;
   transition:
-    transform 0.18s ease,
-    background 0.18s ease;
+    transform 0.2s ease,
+    background 0.2s ease;
 }
 
 .map-layer.is-enabled .layer-switch {
-  border-color: #36b9a7;
-  background: #177e75;
+  border-color: var(--map-accent);
+  background: var(--map-accent-dark);
 }
 
 .map-layer.is-enabled .layer-switch > span {
   transform: translateX(13px);
-  background: #ffffff;
+  background: #fff;
 }
 
 .map-layer:focus-within {
@@ -469,10 +485,9 @@
   gap: 9px;
   margin-top: 12px;
   padding: 11px;
-  border: 1px solid rgba(251, 191, 36, 0.2);
-  border-radius: 9px;
-  background: rgba(251, 191, 36, 0.06);
-  color: #fcd34d;
+  border: 1px solid rgba(214, 182, 92, 0.35);
+  background: rgba(214, 182, 92, 0.08);
+  color: #e0c77e;
 }
 
 .layer-notice svg {
@@ -482,12 +497,14 @@
 
 .layer-notice p {
   margin: 0;
-  color: #d9c99c;
+  color: var(--map-muted);
   font-size: 11px;
   line-height: 1.55;
 }
 
-/* Легенда */
+/* =========================================
+   LEGEND
+   ========================================= */
 
 .legend-heading-icon {
   color: var(--map-muted);
@@ -499,8 +516,7 @@
   gap: 12px;
   padding: 13px;
   border: 1px solid var(--map-border);
-  border-radius: 10px;
-  background: #101923;
+  background: var(--map-bg);
 }
 
 .legend-item {
@@ -513,12 +529,56 @@
   line-height: 1.4;
 }
 
+.legend-gradient-row {
+  align-items: center;
+}
+
+.legend-gradient {
+  flex: 1 1 auto;
+  height: 12px;
+  background: linear-gradient(
+    90deg,
+    #440154,
+    #3b528b,
+    #21918c,
+    #5ec962,
+    #fde725
+  );
+}
+
+.legend-gradient-scale {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 2px;
+  color: var(--map-muted);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.legend-note {
+  color: var(--map-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.legend-point {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  margin: 0 3px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.legend-deposit {
+  background: var(--map-accent-dark);
+}
+
 .legend-polygon {
   flex: 0 0 19px;
   width: 19px;
   height: 14px;
   border: 2px solid;
-  border-radius: 3px;
 }
 
 .legend-high {
@@ -536,25 +596,41 @@
   background: rgba(52, 211, 153, 0.2);
 }
 
-.legend-point {
-  flex: 0 0 12px;
-  width: 12px;
-  height: 12px;
-  margin: 0 3px;
-  border: 2px solid #ffffff;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
+.legend-terms {
+  display: grid;
+  gap: 10px;
+  margin-top: 2px;
+  padding-top: 13px;
+  border-top: 1px solid var(--map-border);
 }
 
-.legend-borehole {
-  background: #60a5fa;
+.legend-terms-title {
+  color: var(--map-accent);
+  font-family: 'Roboto Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
 }
 
-.legend-sample {
-  background: #c084fc;
+.legend-terms > div:not(.legend-terms-title) {
+  display: grid;
+  gap: 2px;
 }
 
-/* Нижняя строка панели */
+.legend-terms b {
+  color: var(--map-text);
+  font-size: 11px;
+}
+
+.legend-terms span {
+  color: var(--map-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* =========================================
+   SIDEBAR FOOTER
+   ========================================= */
 
 .map-sidebar-footer {
   display: flex;
@@ -563,7 +639,7 @@
   min-width: 0;
   padding: 13px 16px;
   border-top: 1px solid var(--map-border);
-  background: #0e161f;
+  background: #1d2225;
   color: var(--map-muted);
   font-size: 10px;
 }
@@ -574,8 +650,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #34d399;
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.35);
+  background: var(--map-accent);
+  box-shadow: 0 0 8px rgba(134, 194, 50, 0.45);
 }
 
 .map-footer-count {
@@ -584,7 +660,9 @@
   white-space: nowrap;
 }
 
-/* Рабочая область карты */
+/* =========================================
+   MAP AREA
+   ========================================= */
 
 .map-container {
   position: relative;
@@ -593,22 +671,24 @@
   min-width: 0;
   height: 100%;
   overflow: hidden;
-  background: #dce4e8;
   isolation: isolate;
+  background: #dce4e8;
 }
 
 .map-container .leaflet-container {
   width: 100%;
   height: 100%;
   background: #dce4e8;
-  font-family: inherit;
+  font-family: 'IBM Plex Sans', sans-serif;
 }
 
 .map-container .leaflet-control-zoom {
   display: none !important;
 }
 
-/* Верхняя информационная панель */
+/* =========================================
+   TOP INFORMATION PANEL
+   ========================================= */
 
 .map-top-overlay {
   position: absolute;
@@ -629,9 +709,8 @@
   gap: 8px;
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid rgba(40, 56, 71, 0.85);
-  border-radius: 9px;
-  background: rgba(13, 23, 33, 0.92);
+  border: 1px solid rgba(71, 75, 79, 0.9);
+  background: rgba(29, 34, 37, 0.94);
   color: #e6edf3;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
   backdrop-filter: blur(10px);
@@ -654,6 +733,10 @@
   color: var(--map-accent);
 }
 
+/* =========================================
+   MAP CONTROLS
+   ========================================= */
+
 .map-controls {
   position: absolute;
   z-index: 1000;
@@ -664,6 +747,8 @@
   align-items: center;
   gap: 7px;
   max-width: calc(100% - 24px);
+  isolation: isolate;
+  touch-action: manipulation;
 }
 
 .control-btn {
@@ -679,62 +764,86 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #344657;
-  border-radius: 10px;
-  background: #111c27;
-  color: #dce8f2;
+  border: 1px solid var(--map-border);
+  background: var(--map-bg);
+  color: var(--map-text);
   font: inherit;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.3);
+  touch-action: manipulation;
   transition:
     background 0.18s ease,
     border-color 0.18s ease,
-    color 0.18s ease;
+    color 0.18s ease,
+    transform 0.18s ease;
 }
 
-.control-btn:hover {
-  border-color: #4d7180;
-  background: #203341;
-  color: var(--map-accent);
-}
-
+.control-btn:hover,
 .control-btn.active {
-  border-color: #36b9a7;
-  background: #124e4a;
-  color: #8af3df;
+  border-color: var(--map-accent);
+  background: var(--map-accent-dark);
+  color: #fff;
+}
+
+.control-btn:active {
+  transform: translateY(1px);
+  background: var(--map-accent);
+  color: var(--map-bg);
 }
 
 .map-controls-divider {
   width: 24px;
   height: 1px;
   margin: 1px 0;
-  background: rgba(40, 56, 71, 0.9);
+  background: var(--map-border);
 }
 
-/* Всплывающие окна Leaflet */
+/* =========================================
+   LEAFLET POPUPS
+   ========================================= */
+
+.leaflet-container {
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #fff;
+  color: #222629;
+}
 
 .leaflet-popup-content-wrapper {
-  border: 1px solid #dbe4ea;
-  border-radius: 10px;
+  max-width: min(320px, calc(100vw - 36px));
+  border: 1px solid #86c232;
+  border-radius: 3px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
 
 .leaflet-popup-content {
+  max-height: min(62vh, 560px);
   margin: 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: #222629;
   line-height: 1.5;
+}
+
+.leaflet-popup-close-button {
+  color: #222629 !important;
 }
 
 .popup-content {
   min-width: 160px;
   max-width: 260px;
   padding: 3px;
-  color: #17212b;
+  color: #222629;
   overflow-wrap: anywhere;
 }
 
 .popup-content h4 {
   margin: 0 0 9px;
-  color: #14202b;
+  color: #222629;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.4;
@@ -742,17 +851,71 @@
 
 .popup-content p {
   margin: 5px 0;
-  color: #526171;
+  color: #474b4f;
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .popup-content strong {
-  color: #263746;
+  color: #222629;
 }
 
-/* Пустое состояние */
+.cell-popup-hint {
+  color: #526171;
+  font-size: 11px;
+}
+
+.cell-popup-subheading {
+  margin-top: 9px !important;
+  color: #61892f;
+  font-weight: 700;
+}
+
+.calculation-note {
+  margin-top: 10px;
+  padding: 10px 11px;
+  border-left: 3px solid #86c232;
+  background: #f4f6f0;
+  color: #222629;
+}
+
+.calculation-note strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #61892f;
+  font-size: 12px;
+}
+
+.calculation-note p {
+  color: #222629;
+}
+
+/* Не перекрашиваем все дочерние элементы popup:
+   inline-цвета уровня оценки и стрелок должны сохраняться. */
+
+.leaflet-popup-content .cell-popup table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.leaflet-popup-content .cell-popup td,
+.leaflet-popup-content .cell-popup th {
+  color: #222629;
+}
+
+.leaflet-popup-content .cell-popup summary {
+  color: #222629;
+  font-weight: 600;
+}
+
+.leaflet-popup-content .cell-popup a {
+  color: #61892f;
+}
+
+/* =========================================
+   EMPTY STATES
+   ========================================= */
 
 .map-empty-state {
   display: flex;
@@ -760,14 +923,13 @@
   align-items: center;
   gap: 10px;
   padding: 24px 12px;
-  border: 1px dashed #35495b;
-  border-radius: 10px;
+  border: 1px dashed var(--map-border);
   color: var(--map-muted);
   text-align: center;
 }
 
 .map-empty-state svg {
-  color: #6f8799;
+  color: var(--map-accent-dark);
 }
 
 .map-empty-state p {
@@ -776,7 +938,72 @@
   line-height: 1.6;
 }
 
-/* Планшеты */
+/* =========================================
+   ANIMATIONS
+   ========================================= */
+
+@media (prefers-reduced-motion: no-preference) {
+  .map-sidebar {
+    animation: map-panel-in 0.5s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  }
+
+  .map-controls .control-btn {
+    animation: control-in 0.38s ease both;
+  }
+
+  .map-controls .control-btn:nth-child(2) {
+    animation-delay: 0.035s;
+  }
+
+  .map-controls .control-btn:nth-child(3) {
+    animation-delay: 0.07s;
+  }
+
+  .map-controls .control-btn:nth-child(5) {
+    animation-delay: 0.105s;
+  }
+
+  .area-card {
+    animation: area-in 0.35s ease both;
+  }
+}
+
+@keyframes map-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(-9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes control-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes area-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
 
 @media (max-width: 900px) {
   .map-sidebar {
@@ -805,8 +1032,6 @@
     right: 12px;
   }
 }
-
-/* Телефоны */
 
 @media (max-width: 600px) {
   .map-page {
@@ -891,7 +1116,6 @@
     max-width: 34px;
     height: 34px;
     min-height: 34px;
-    border-radius: 8px;
   }
 
   .map-sidebar-footer {
@@ -900,6 +1124,21 @@
     padding: 10px;
     font-size: 9px;
   }
+
+  .leaflet-popup-content {
+    max-height: 55vh;
+  }
+}
+
+@media (max-width: 420px) {
+  .map-sidebar {
+    flex-basis: 215px;
+    width: 215px;
+  }
+
+  .map-object-summary > span {
+    white-space: normal;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -907,6 +1146,7 @@
   .map-page *::before,
   .map-page *::after {
     scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
 }

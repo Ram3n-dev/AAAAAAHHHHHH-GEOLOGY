@@ -21,10 +21,10 @@ import '../styles/DashboardPage.css'
 
 function DashboardPage() {
   const stats = [
-    { title: 'Активных участков', value: '12', change: '+2', trend: 'up', icon: MapPin, color: '#667eea' },
-    { title: 'Точек данных', value: '2,847', change: '+156', trend: 'up', icon: Database, color: '#764ba2' },
-    { title: 'Моделей ML', value: '8', change: '+1', trend: 'up', icon: BarChart3, color: '#f093fb' },
-    { title: 'Прогноз ресурсов', value: '₽2.4B', change: '-5%', trend: 'down', icon: TrendingUp, color: '#4facfe' },
+    { title: 'Активных участков', value: '12', change: '+2', trend: 'up', icon: MapPin, color: '#86c232' },
+    { title: 'Точек данных', value: '2,847', change: '+156', trend: 'up', icon: Database, color: '#61892f' },
+    { title: 'Моделей ML', value: '8', change: '+1', trend: 'up', icon: BarChart3, color: '#86c232' },
+    { title: 'Прогноз ресурсов', value: '₽2.4B', change: '-5%', trend: 'down', icon: TrendingUp, color: '#61892f' },
   ]
 
   const chartData = [
@@ -76,11 +76,11 @@ function DashboardPage() {
           <h3>Динамика разведки</h3>
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#2a3040" />
-              <XAxis dataKey="month" stroke="#a0aec0" />
-              <YAxis stroke="#a0aec0" />
-              <Tooltip contentStyle={{ background: '#1a1f2e', border: '1px solid #2a3040', borderRadius: '8px' }} />
-              <Line type="monotone" dataKey="value" stroke="#667eea" strokeWidth={2} dot={{ fill: '#667eea', r: 4 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#474b4f" />
+              <XAxis dataKey="month" stroke="#eef0eb" />
+              <YAxis stroke="#eef0eb" />
+              <Tooltip contentStyle={{ background: '#222629', border: '1px solid #474b4f', borderRadius: '0px' }} />
+              <Line type="monotone" dataKey="value" stroke="#86c232" strokeWidth={2} dot={{ fill: '#86c232', r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -89,11 +89,11 @@ function DashboardPage() {
           <h3>Концентрация минералов</h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={barData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#2a3040" />
-              <XAxis dataKey="name" stroke="#a0aec0" />
-              <YAxis stroke="#a0aec0" />
-              <Tooltip contentStyle={{ background: '#1a1f2e', border: '1px solid #2a3040', borderRadius: '8px' }} />
-              <Bar dataKey="value" fill="#764ba2" radius={[8, 8, 0, 0]} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#474b4f" />
+              <XAxis dataKey="name" stroke="#eef0eb" />
+              <YAxis stroke="#eef0eb" />
+              <Tooltip contentStyle={{ background: '#222629', border: '1px solid #474b4f', borderRadius: '0px' }} />
+              <Bar dataKey="value" fill="#61892f" radius={[0, 0, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -103,21 +103,21 @@ function DashboardPage() {
         <h3>Последняя активность</h3>
         <div className="activity-list">
           <div className="activity-item">
-            <div className="activity-icon" style={{ background: '#667eea' }}><MapPin size={16} /></div>
+            <div className="activity-icon" style={{ background: '#86c232' }}><MapPin size={16} /></div>
             <div className="activity-content">
               <div className="activity-title">Добавлен новый участок "Северный-3"</div>
               <div className="activity-time">2 часа назад</div>
             </div>
           </div>
           <div className="activity-item">
-            <div className="activity-icon" style={{ background: '#764ba2' }}><Database size={16} /></div>
+            <div className="activity-icon" style={{ background: '#61892f' }}><Database size={16} /></div>
             <div className="activity-content">
               <div className="activity-title">Загружено 24 новых пробы</div>
               <div className="activity-time">5 часов назад</div>
             </div>
           </div>
           <div className="activity-item">
-            <div className="activity-icon" style={{ background: '#f093fb' }}><BarChart3 size={16} /></div>
+            <div className="activity-icon" style={{ background: '#86c232' }}><BarChart3 size={16} /></div>
             <div className="activity-content">
               <div className="activity-title">Обновлена модель прогнозирования</div>
               <div className="activity-time">Вчера</div>

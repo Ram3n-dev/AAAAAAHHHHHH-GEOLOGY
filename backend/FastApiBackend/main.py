@@ -14,6 +14,7 @@ import numpy as np
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
+from pyproj import Transformer
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -125,20 +126,153 @@ def _build_scores_png(pct, label="WoE") -> bytes:
     plt.close(fig)
     return buf.getvalue()
 
-def _build_scores_map_png(pct) -> bytes:
-    """Голый растр без осей и подписей: пиксели ровно по границам площади (для оверлея на карте).
-    Пустые позиции за границей площади прозрачные."""
-    xs = sorted({c["x"] for c in CELLS})
-    ys = sorted({c["y"] for c in CELLS}, reverse=True)
-    xi = {v: i for i, v in enumerate(xs)}
-    yi = {v: i for i, v in enumerate(ys)}
-    grid = np.full((len(ys), len(xs)), np.nan)
-    for n, c in enumerate(CELLS):
-        grid[yi[c["y"]], xi[c["x"]]] = float(pct.iloc[n])
+# Географические границы совпадают с bounds ImageOverlay в существующем
+# интерфейсе. Значения исходной сетки находятся в UTM 46N (EPSG:32646).
+# Перед выдачей PNG каждый пиксель карты обратно проецируется в исходную
+# сетку; используется nearest-neighbour, поэтому значения не интерполируются.
+
+_MAP_WEST, _MAP_SOUTH, _MAP_EAST, _MAP_NORTH = 92.3, 58.5, 95.0, 60.6
+_MAP_WIDTH, _MAP_HEIGHT = 1080, 840
+
+_TO_UTM = Transformer.from_crs(
+    "EPSG:4326",
+    "EPSG:32646",
+    always_xy=True
+)
+
+_XS = np.array(sorted({c["x"] for c in CELLS}), dtype=float)
+_YS = np.array(sorted({c["y"] for c in CELLS}, reverse=True), dtype=float)
+
+_X_INDEX = {v: i for i, v in enumerate(_XS)}
+_Y_INDEX = {v: i for i, v in enumerate(_YS)}
+
+_CELL_GRID = np.full(
+    (len(_YS), len(_XS)),
+    -1,
+    dtype=np.int32
+)
+
+for _n, _c in enumerate(CELLS):
+    _CELL_GRID[
+        _Y_INDEX[_c["y"]],
+        _X_INDEX[_c["x"]]
+    ] = _n
+
+
+def _georeferenced_indices():
+    lon = _MAP_WEST + (
+        np.arange(_MAP_WIDTH) + 0.5
+    ) * ((_MAP_EAST - _MAP_WEST) / _MAP_WIDTH)
+
+    lat = _MAP_NORTH - (
+        np.arange(_MAP_HEIGHT) + 0.5
+    ) * ((_MAP_NORTH - _MAP_SOUTH) / _MAP_HEIGHT)
+
+    lon_grid, lat_grid = np.meshgrid(lon, lat)
+
+    xx, yy = _TO_UTM.transform(lon_grid, lat_grid)
+
+    col = np.rint(
+        (xx - _XS[0]) / 1000.0
+    ).astype(np.int32)
+
+    row = np.rint(
+        (_YS[0] - yy) / 1000.0
+    ).astype(np.int32)
+
+    inside = (
+        (col >= 0) &
+        (col < len(_XS)) &
+        (row >= 0) &
+        (row < len(_YS))
+    )
+
+    safe_col = np.clip(col, 0, len(_XS) - 1)
+    safe_row = np.clip(row, 0, len(_YS) - 1)
+
+    indices = _CELL_GRID[safe_row, safe_col]
+    indices[~inside] = -1
+
+    return indices
+
+
+_GEO_INDEX = _georeferenced_indices()
+
+
+def _build_georeferenced_png(values, categorical=False) -> bytes:
+    """Создать PNG для Leaflet ImageOverlay в географической проекции EPSG:4326."""
+
+    from PIL import Image
+
+    values = np.asarray(values, dtype=float)
+
+    flat = np.full(
+        _GEO_INDEX.shape,
+        np.nan,
+        dtype=float
+    )
+
+    valid = _GEO_INDEX >= 0
+    flat[valid] = values[_GEO_INDEX[valid]]
+
+    if categorical:
+        codes = np.unique(flat[np.isfinite(flat)])
+
+        rgba = np.zeros((*flat.shape, 4), dtype=float)
+
+        if len(codes):
+            palette = plt.get_cmap(
+                "tab20",
+                max(1, len(codes))
+            )
+
+            colors = palette(np.arange(len(codes)))
+
+            for i, code in enumerate(codes):
+                rgba[flat == code] = colors[i]
+
+    else:
+        finite = np.isfinite(flat)
+
+        if finite.any():
+            low = float(np.nanmin(flat))
+            high = float(np.nanmax(flat))
+
+            normalized = np.zeros_like(flat)
+
+            if high > low:
+                normalized[finite] = (
+                    flat[finite] - low
+                ) / (high - low)
+
+            rgba = plt.get_cmap("viridis")(normalized)
+
+        else:
+            rgba = plt.get_cmap("viridis")(
+                np.zeros_like(flat)
+            )
+
+        rgba[..., 3] = finite.astype(float)
+
+    rgba[~valid] = (0, 0, 0, 0)
+
+    image = Image.fromarray(
+        np.asarray(
+            np.clip(rgba * 255, 0, 255),
+            dtype=np.uint8
+        ),
+        "RGBA"
+    )
+
     buf = io.BytesIO()
-    plt.imsave(buf, np.ma.masked_invalid(grid), cmap="viridis", vmin=0, vmax=1, format="png")
+    image.save(buf, format="PNG", optimize=True)
+
     return buf.getvalue()
 
+
+def _build_scores_map_png(pct) -> bytes:
+    """Геопривязанный растр перцентилей для существующего ImageOverlay."""
+    return _build_georeferenced_png(pct.to_numpy())
 
 _SCORES_PNG = _build_scores_png(_SCORE_PCT, "WoE")
 _MAP_PNG_CACHE = {}
@@ -274,6 +408,128 @@ def scores_csv(model: str = Query("woe", description="woe | xgboost | blend")):
     return StreamingResponse(rows(), media_type="text/csv",
                              headers={"Content-Disposition":
                                       'attachment; filename="scores.csv"'})
+
+# Реальные тематические слои из features_table_geo.csv. Эти данные не являются
+# сейсмикой: отдельного сейсмического набора в поставке проекта нет.
+_LAYER_DEFINITIONS = {
+    "elevation": {
+        "label": "Высота",
+        "unit": "м",
+        "description": "Цифровая модель рельефа"
+    },
+    "magnetic": {
+        "label": "Магнитное поле",
+        "unit": "значение исходного набора",
+        "description": "Магнитная характеристика ячеек"
+    },
+    "gravity": {
+        "label": "Гравитационное поле",
+        "unit": "значение исходного набора",
+        "description": "Гравитационная характеристика ячеек"
+    },
+    "lithology": {
+        "label": "Литология",
+        "unit": None,
+        "description": "Классы коренных пород и рыхлых отложений"
+    },
+    "dist_fault_km": {
+        "label": "Расстояние до разломов",
+        "unit": "км",
+        "description": "Расстояние от ячейки до ближайшего разлома"
+    },
+    "dist_contact_km": {
+        "label": "Расстояние до контактов",
+        "unit": "км",
+        "description": "Расстояние от ячейки до геологического контакта"
+    },
+}
+
+_LAYER_PNG_CACHE = {}
+
+_LITHOLOGY_VALUES = sorted({
+    c["lithology_group"]
+    for c in CELLS
+    if c["lithology_group"] is not None
+})
+
+_LITHOLOGY_CODES = {
+    value: float(index)
+    for index, value in enumerate(_LITHOLOGY_VALUES)
+}
+
+
+@app.get("/api/layers")
+def layers():
+    """Каталог реально доступных тематических слоёв и их статус."""
+
+    result = [{
+        "id": "prospectivity",
+        "label": "Карта перспективности",
+        "available": True,
+        "type": "continuous",
+        "endpoint": "/api/scores-map.png",
+        "description": "Перцентиль оценки выбранной модели; не вероятность."
+    }]
+
+    for layer_id, meta in _LAYER_DEFINITIONS.items():
+        item = {
+            "id": layer_id,
+            **meta,
+            "available": True,
+            "type": "categorical" if layer_id == "lithology" else "continuous",
+            "endpoint": f"/api/layers/{layer_id}.png",
+        }
+
+        if layer_id == "lithology":
+            item["categories"] = _LITHOLOGY_VALUES
+
+        result.append(item)
+
+    result.append({
+        "id": "seismic",
+        "label": "Сейсмические данные",
+        "available": False,
+        "type": "unavailable",
+        "description": "Сейсмические исходные данные отсутствуют."
+    })
+
+    return result
+
+
+@app.get("/api/layers/{layer_id}.png")
+def layer_png(layer_id: str):
+    """Геопривязанный тематический растр из фактических признаков сетки."""
+
+    if layer_id not in _LAYER_DEFINITIONS:
+        raise HTTPException(404, f"Неизвестный слой: {layer_id}")
+
+    if layer_id not in _LAYER_PNG_CACHE:
+        values = []
+
+        for cell_data in CELLS:
+            value = (
+                cell_data.get("lithology_group")
+                if layer_id == "lithology"
+                else cell_data[layer_id]
+            )
+
+            if layer_id == "lithology":
+                value = _LITHOLOGY_CODES.get(value, np.nan)
+
+            values.append(
+                np.nan if value is None else float(value)
+            )
+
+        _LAYER_PNG_CACHE[layer_id] = _build_georeferenced_png(
+            np.asarray(values),
+            categorical=(layer_id == "lithology")
+        )
+
+    return Response(
+        content=_LAYER_PNG_CACHE[layer_id],
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=3600"}
+    )
 
 
 @app.get("/api/stats")

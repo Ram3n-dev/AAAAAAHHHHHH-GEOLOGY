@@ -71,11 +71,11 @@ function AnalysisPage() {
               <h3>Корреляция концентрации минералов</h3>
               <ResponsiveContainer width="100%" height={400}>
                 <ScatterChart>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2a3040" />
-                  <XAxis type="number" dataKey="x" name="Глубина" stroke="#a0aec0" />
-                  <YAxis type="number" dataKey="y" name="Концентрация" stroke="#a0aec0" />
-                  <Tooltip cursor={{ strokeDasharray: '3 3' }} contentStyle={{ background: '#1a1f2e', border: '1px solid #2a3040', borderRadius: '8px' }} />
-                  <Scatter name="Пробы" data={correlationData} fill="#667eea" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#6b6e70" />
+                  <XAxis type="number" dataKey="x" name="Глубина" stroke="#eef0eb" />
+                  <YAxis type="number" dataKey="y" name="Концентрация" stroke="#eef0eb" />
+                  <Tooltip cursor={{ strokeDasharray: '3 3' }} contentStyle={{ background: '#222629', border: '1px solid #6b6e70', borderRadius: '8px' }} />
+                  <Scatter name="Пробы" data={correlationData} fill="#86c232" />
                 </ScatterChart>
               </ResponsiveContainer>
             </div>
@@ -104,11 +104,11 @@ function AnalysisPage() {
             <h3>Распределение концентраций</h3>
             <ResponsiveContainer width="100%" height={400}>
               <BarChart data={distributionData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2a3040" />
-                <XAxis dataKey="range" stroke="#a0aec0" />
-                <YAxis stroke="#a0aec0" />
-                <Tooltip contentStyle={{ background: '#1a1f2e', border: '1px solid #2a3040', borderRadius: '8px' }} />
-                <Bar dataKey="count" fill="#764ba2" radius={[8, 8, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#6b6e70" />
+                <XAxis dataKey="range" stroke="#eef0eb" />
+                <YAxis stroke="#eef0eb" />
+                <Tooltip contentStyle={{ background: '#222629', border: '1px solid #6b6e70', borderRadius: '8px' }} />
+                <Bar dataKey="count" fill="#61892f" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -119,13 +119,13 @@ function AnalysisPage() {
             <h3>Тренды добычи</h3>
             <ResponsiveContainer width="100%" height={400}>
               <LineChart data={trendData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2a3040" />
-                <XAxis dataKey="month" stroke="#a0aec0" />
-                <YAxis stroke="#a0aec0" />
-                <Tooltip contentStyle={{ background: '#1a1f2e', border: '1px solid #2a3040', borderRadius: '8px' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#6b6e70" />
+                <XAxis dataKey="month" stroke="#eef0eb" />
+                <YAxis stroke="#eef0eb" />
+                <Tooltip contentStyle={{ background: '#222629', border: '1px solid #6b6e70', borderRadius: '8px' }} />
                 <Legend />
-                <Line type="monotone" dataKey="actual" stroke="#667eea" strokeWidth={2} name="Факт" />
-                <Line type="monotone" dataKey="predicted" stroke="#f093fb" strokeWidth={2} strokeDasharray="5 5" name="Прогноз" />
+                <Line type="monotone" dataKey="actual" stroke="#86c232" strokeWidth={2} name="Факт" />
+                <Line type="monotone" dataKey="predicted" stroke="#86c232" strokeWidth={2} strokeDasharray="5 5" name="Прогноз" />
               </LineChart>
             </ResponsiveContainer>
           </div>

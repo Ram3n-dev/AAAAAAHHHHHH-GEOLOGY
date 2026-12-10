@@ -1,3 +1,4 @@
+
 fastapi
 uvicorn[standard]
 pandas
@@ -5,6 +6,7 @@ numpy
 matplotlib
 scipy
 scikit-learn
-
 xgboost
 joblib
+pyproj
+Pillow

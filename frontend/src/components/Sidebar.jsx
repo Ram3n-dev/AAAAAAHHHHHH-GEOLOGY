@@ -49,15 +49,7 @@ function Sidebar() {
         })}
       </nav>
 
-      <div className="sidebar-footer">
-        <div className="user-info">
-          <div className="user-avatar">АИ</div>
-          <div className="user-details">
-            <div className="user-name">Алексей Иванов</div>
-            <div className="user-role">Геолог</div>
-          </div>
-        </div>
-      </div>
+      <div className="sidebar-footer"><span className="sidebar-status-dot" /> GEOLOGICAL INTELLIGENCE <span>v1.0</span></div>
     </aside>
   )
 }

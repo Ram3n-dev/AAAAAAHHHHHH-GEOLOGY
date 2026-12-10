@@ -92,3 +92,15 @@
 .settings-card svg { color: #667eea; margin-bottom: 16px; }
 .settings-card h3 { font-size: 18px; margin-bottom: 8px; }
 .settings-card p { color: #a0aec0; font-size: 14px; }
+/* GeoLens palette lock */
+.analysis-page,.data-page,.placeholder-page{color:#FFFFFF!important}
+.analysis-card,.insight-card,.ml-card,.stat-box,.data-table-container,.model-card,.scenario-card,.report-card,.settings-card{background:#474B4F!important;border:1px solid #6B6E70!important;border-radius:0!important;color:#FFFFFF!important}
+.analysis-tab,.search-box,.filter-select,.icon-btn-sm{background:#222629!important;border:1px solid #6B6E70!important;border-radius:0!important;color:#FFFFFF!important}
+.analysis-tab:hover,.analysis-tab.active,.icon-btn-sm:hover{background:#61892F!important;border-color:#86C232!important;color:#FFFFFF!important}
+.analysis-card h3,.insight-card h4,.ml-card h3,.model-card h3,.scenario-card h3,.report-info h3,.settings-card h3,.data-name{color:#FFFFFF!important}
+.analysis-card p,.insight-card p,.ml-card>p,.metric-label,.model-accuracy,.scenario-confidence,.report-meta,.settings-card p,.data-table td,.stat-box .stat-label{color:#eef0eb!important}
+.analysis-page svg,.data-page .stat-box svg,.model-icon,.report-icon,.settings-card svg,.insight-card svg,.ml-card svg{color:#86C232!important}
+.data-table thead,.data-table th,.icon-btn-sm{background:#222629!important;color:#FFFFFF!important}
+.data-table td{border-color:#6B6E70!important}.data-table tbody tr:hover{background:#61892F!important}
+.type-badge,.model-status,.scenario-status{background:#222629!important;color:#86C232!important;border:1px solid #6B6E70!important;border-radius:0!important}
+.metric-value{background:none!important;-webkit-text-fill-color:#86C232!important;color:#86C232!important}

@@ -94,22 +94,41 @@ export const useMapStore = create((set) => ({
   clearLayers: () => set({ layers: [] }),
 
   // Установить центр карты в формате [широта, долгота].
-  setMapCenter: (center) => {
-    if (!isValidCenter(center)) {
-      return
+  // Установить центр карты только при реальном изменении.
+setMapCenter: (center) => {
+  if (!isValidCenter(center)) {
+    return
+  }
+
+  set((state) => {
+    const sameCenter =
+      Math.abs(state.mapCenter[0] - center[0]) < 0.00001 &&
+      Math.abs(state.mapCenter[1] - center[1]) < 0.00001
+
+    if (sameCenter) {
+      return state
     }
 
-    set({
+    return {
       mapCenter: [center[0], center[1]],
-    })
-  },
+    }
+  })
+},
 
-  // Установить допустимый масштаб карты.
-  setMapZoom: (zoom) => {
-    set({
-      mapZoom: normalizeZoom(zoom),
-    })
-  },
+// Установить масштаб только при реальном изменении.
+setMapZoom: (zoom) => {
+  const normalizedZoom = normalizeZoom(zoom)
+
+  set((state) => {
+    if (state.mapZoom === normalizedZoom) {
+      return state
+    }
+
+    return {
+      mapZoom: normalizedZoom,
+    }
+  })
+},
 
   // Сбросить выбор и вернуть начальный вид карты.
   resetMap: () => {

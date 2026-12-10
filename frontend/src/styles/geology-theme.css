@@ -1,0 +1,123 @@
+/* GeoLens / Geological Intelligence visual system */
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'Open Sans', sans-serif;
+  --bg-main: #101419;
+  --bg-sidebar: #12181d;
+  --bg-panel: #191f25;
+  --bg-panel-hover: #222b32;
+  --bg-input: #141a20;
+  --border: #2a343c;
+  --border-hover: #43515b;
+  --text-primary: #edf1f3;
+  --text-secondary: #aab4ba;
+  --text-muted: #77858d;
+  --accent: #86c232;
+  --accent-hover: #9bd64a;
+  --accent-soft: rgba(134,194,50,.12);
+  --accent-border: rgba(134,194,50,.34);
+  --geo-blue: #2e9cca;
+  --geo-olive: #61892f;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-panel: 0 12px 36px rgba(0,0,0,.22);
+}
+html, body, #root { min-height: 100%; background: var(--bg-main); }
+body { font-family: 'Open Sans', sans-serif; letter-spacing: -.01em; }
+h1,h2,h3,h4,.sidebar-title,.page-title,.section-title {
+  font-family: 'Poppins','Open Sans',sans-serif;
+  letter-spacing: -.035em;
+}
+::selection { background: rgba(134,194,50,.32); color: #fff; }
+a { color: #a5d85d; }
+a:hover { color: #c0ec7b; }
+button, input, select, textarea { font-family: inherit; }
+.card, .panel, .stat-card {
+  border-color: var(--border);
+  box-shadow: 0 8px 28px rgba(0,0,0,.14);
+}
+.main-layout { background: var(--bg-main); }
+.main-content { background: var(--bg-main); }
+.page-content { background: var(--bg-main); }
+.header {
+  flex-basis: 66px; height: 66px; padding-inline: 26px;
+  background: rgba(18,24,29,.96);
+  border-bottom-color: #29343b;
+  backdrop-filter: blur(18px);
+}
+.header-search { max-width: 520px; border-radius: 8px; background: #151c21; }
+.icon-btn { border-radius: 8px; }
+.sidebar { background: #12181d; border-right-color: #29343b; }
+.sidebar-header { min-height: 76px; }
+.sidebar-logo { color: var(--accent); }
+.sidebar-title { font-family: 'Poppins',sans-serif; font-size: 20px; font-weight: 700; }
+.sidebar-link { border-radius: 7px; min-height: 42px; }
+.sidebar-link.active { background: rgba(134,194,50,.10); border-color: rgba(134,194,50,.22); }
+.sidebar-link.active::before { background: var(--accent); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #17200e; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.card { background: #191f25; border-radius: 11px; }
+.page-content:has(.map-page) { padding: 0; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-link, .card, .btn, .icon-btn { transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease, box-shadow .2s ease; }
+  .card:hover { border-color: #3b484f; }
+  .page-content > * { animation: page-enter .42s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes page-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+}
+@media (max-width: 600px) {
+  .header { padding-inline: 12px; }
+}
+
+/* GeoLens angular scientific interface refresh */
+:root {
+  --bg-main: #0d1114;
+  --bg-sidebar: #11171b;
+  --bg-panel: #171e22;
+  --bg-panel-hover: #20292e;
+  --bg-input: #101619;
+  --border: #303b40;
+  --border-hover: #59676b;
+  --text-primary: #edf0e9;
+  --text-secondary: #aab4ad;
+  --text-muted: #75817d;
+  --accent: #c29a58;
+  --accent-hover: #d7b477;
+  --accent-soft: rgba(194,154,88,.13);
+  --accent-border: rgba(194,154,88,.42);
+  --geo-blue: #6f9eaa;
+  --geo-olive: #8d9660;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --shadow-panel: 0 8px 26px rgba(0,0,0,.22);
+}
+
+/* Deliberately square geometry: no pill controls or rounded cards. */
+*, *::before, *::after { border-radius: 0 !important; }
+.card, .panel, .stat-card, .map-layer, .sidebar-link,
+.btn, button, input, select, textarea, .icon-btn,
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  border-radius: 0 !important;
+}
+.card, .panel, .stat-card { background: #171e22; border: 1px solid #303b40; box-shadow: none; }
+.sidebar { background: #11171b; border-right: 1px solid #303b40; }
+.sidebar-link.active { background: rgba(194,154,88,.12); border-left: 3px solid var(--accent); }
+.btn-primary { background: #c29a58; color: #15130f; border-color: #c29a58; }
+.btn-primary:hover:not(:disabled) { background: #d7b477; border-color: #d7b477; }
+.header { background: #11171b; border-bottom: 1px solid #303b40; backdrop-filter: none; }
+.header-search, .input { background: #101619; border: 1px solid #303b40; }
+
+/* Keyless OSM tiles are restyled locally; no CARTO API key is required. */
+.geolens-dark-tiles {
+  filter: invert(88%) hue-rotate(165deg) saturate(58%) brightness(76%) contrast(92%);
+}
+.leaflet-container { background: #11171b; }
+.leaflet-control-attribution { background: rgba(13,17,20,.88) !important; color: #9da8a1 !important; }
+.leaflet-control-attribution a { color: #c29a58 !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-link, .card, .btn, .icon-btn { transition: background .18s ease, border-color .18s ease, color .18s ease; }
+  .card:hover { border-color: #59676b; transform: none; }
+}
