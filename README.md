@@ -49,6 +49,22 @@ frontend/    — веб-интерфейс
 
 ## Запуск
 
+### Docker Compose
+
+Из корня репозитория запустите:
+
+```sh
+docker compose up --build -d
+```
+
+Откройте [127.0.0.1:8081](http://127.0.0.1:8081). Nginx отдаёт сборку React и проксирует `/api` в FastAPI. Порт интерфейса можно задать переменной `GEOLENS_PORT`.
+
+Модель WoE и данные территории входят в образ. Для XGBoost сборка подхватывает локальные `data/processed/xgb_model.joblib` и `data/processed/xgb_model_meta.json`, если они есть на момент сборки. После [обучения модели](docs/run_xgboost.md) повторите `docker compose up --build -d`.
+
+Docker-версия хранит историю отчётов и настройки провайдера в томе `reports`. Данные сохраняются при пересборке и после `docker compose down`. Для провайдера, запущенного на компьютере с Docker Desktop, укажите в Base URL доступный контейнеру хост `host.docker.internal` и путь API, например `http://host.docker.internal:11434/v1`.
+
+### Локальная разработка
+
 Из корня репозитория установите зависимости и запустите API:
 
 ```sh
