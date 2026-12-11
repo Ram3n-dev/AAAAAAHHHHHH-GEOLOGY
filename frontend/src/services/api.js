@@ -26,6 +26,11 @@ export async function getModels() {
   return data
 }
 
+export async function getModelsAnalytics() {
+  const { data } = await api.get('/models/analytics')
+  return data
+}
+
 // model: 'woe' | 'xgboost' (по умолчанию woe — как раньше)
 export async function getCell(latitude, longitude, model = 'woe') {
   const { data } = await api.get('/cell', {
