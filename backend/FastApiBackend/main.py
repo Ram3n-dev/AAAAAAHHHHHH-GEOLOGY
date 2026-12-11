@@ -314,6 +314,111 @@ def models():
     ]
 
 
+
+@app.get("/api/models/analytics")
+def models_analytics():
+    """Сводные данные страницы моделей из существующих моделей и сохранённых CV-артефактов."""
+    stats_data = stats()
+    model_items = models()
+
+    def normalise_oof(results):
+        result = {}
+        for pct in (1,  5, 10):
+            item = (results or {}).get(f"top_{pct}pct")
+            if item is not None:
+                result[f"top_{pct}"] = {
+                    "found_expected": float(item.get("found_expected", 0)),
+                    "found_min": int(item.get("found_min", 0)),
+                    "found_max": int(item.get("found_max", 0)),
+                    "random_expected": float(item.get("random_expected", 0)),
+                    "n_deposits": int(item.get("n_deposits", stats_data["deposits"])),
+                }
+        return result
+
+    oof = XGB_META.get("oof", {})
+    xgb_metrics = normalise_oof(oof.get("results"))
+    blend_metrics = normalise_oof((oof.get("blend") or {}).get("results"))
+
+    woe_metrics = {}
+    woe_cv = None
+    try:
+        woe_cv_path = _find_file("data/processed/woe_geological_baseline/spatial_cv_metrics.csv")
+        woe_cv = pd.read_csv(woe_cv_path)
+        if "n_bins" in woe_cv.columns:
+            current_bins = len(MODEL["elevation"]["edges"]) - 1
+            woe_cv = woe_cv[woe_cv["n_bins"] == current_bins]
+        if not woe_cv.empty:
+            summary = woe_cv.groupby("area_fraction", as_index=False).agg(
+                found_expected=("found_expected", "sum"),
+                found_min=("found_min", "sum"),
+                found_max=("found_max", "sum"),
+                n_deposits=("test_deposits", "sum"),
+            )
+            for row in summary.itertuples(index=False):
+                pct = int(round(float(row.area_fraction) * 100))
+                woe_metrics[f"top_{pct}"] = {
+                    "found_expected": float(row.found_expected),
+                    "found_min": int(row.found_min),
+                    "found_max": int(row.found_max),
+                    "random_expected": float(row.area_fraction * stats_data["deposits"]),
+                    "n_deposits": int(row.n_deposits),
+                }
+    except (FileNotFoundError, KeyError, ValueError, pd.errors.ParserError):
+        woe_metrics = {}
+
+    importance = XGB_META.get("importance") or {}
+    labels = {
+        "lithology_group": "Литология", "elevation": "Высота",
+        "gravity": "Гравитация", "magnetic": "Магнитное поле",
+        "dist_contact_km": "Расстояние до контакта",
+        "dist_fault_km": "Расстояние до разлома",
+    }
+    features = [
+        {"id": key, "label": labels.get(key, key), "importance": float(value)}
+        for key, value in sorted(importance.items(), key=lambda item: item[1], reverse=True)
+    ]
+
+    folds = 5
+    if woe_cv is not None and "fold_id" in woe_cv.columns:
+        folds = int(woe_cv["fold_id"].nunique())
+
+    metrics = {"woe": woe_metrics, "xgboost": xgb_metrics, "blend": blend_metrics}
+    baseline_source = xgb_metrics or blend_metrics or woe_metrics
+    random_baseline = {
+        key: (baseline_source.get(key) or {}).get("random_expected")
+        for key in ("top_1", "top_5", "top_10")
+    }
+
+    return {
+        "project": {
+            "cells": stats_data["cells"], "deposits": stats_data["deposits"],
+            "features_count": len(FEATURES), "features": FEATURES,
+        },
+        "models": [
+            {"id": item["id"], "label": item["label"], "available": item["available"],
+             "description": item.get("explanation"), "error": item.get("error")}
+            for item in model_items
+        ],
+        "validation": {
+            "folds": folds, "buffer_km": float(oof.get("buffer_km", 3.0)),
+            "deposits": stats_data["deposits"], "metrics": metrics,
+            "random_baseline": random_baseline,
+        },
+        "features": features,
+        "xgboost": {
+            "params": XGB_META.get("params", {}), "seed": XGB_META.get("seed"),
+            "versions": XGB_META.get("versions", {}),
+            "note": XGB_META.get("note"),
+        },
+        "woe": {
+            "numeric_bins": len(MODEL["elevation"]["edges"]) - 1,
+            "categorical_features": ["lithology_group"],
+            "missing_lithology_is_category": True,
+        },
+    }
+
+
+
 @app.get("/api/deposits")
 def deposits():
     return [{"name": c["deposit_name"], "latitude": c["latitude"],
