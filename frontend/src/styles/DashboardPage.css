@@ -1,22 +1,302 @@
+
 @import './AnalysisPage.css';
 
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  gap: 16px;
-  margin-bottom: 20px;
+/* Основная страница */
+.dashboard-page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0;
+  color: var(--text-primary);
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
 }
 
+/* Заголовок */
+.dashboard-page .page-header {
+  margin-bottom: 22px;
+}
+
+.dashboard-page .page-header h1 {
+  margin: 0 0 8px;
+}
+
+.dashboard-page .page-header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Сетка основных показателей */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+/* Карточки показателей */
 .summary-card {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 16px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 20px;
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
 }
 
-.summary-card svg { flex: none; color: var(--accent); margin-top: 3px; }
-.summary-card p, .score-histogram > p { color: var(--text-muted); }
-.summary-card strong { display: block; font-size: clamp(18px, 2vw, 25px); }
-.histogram-chart { height: clamp(290px, 46vh, 480px); margin-top: 20px; }
-.histogram-values summary { cursor: pointer; color: var(--accent); }
-.histogram-values dl { margin-top: 8px; max-width: 430px; }
-.histogram-values dl > div { display: flex; justify-content: space-between; gap: 10px; }
+/* Иконки карточек */
+.summary-card > svg {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin-top: 3px;
+  color: var(--accent);
+}
+
+/* Контейнер текста */
+.summary-card-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Названия показателей */
+.summary-card-content p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-family: 'IBM Plex Sans', Arial, sans-serif !important;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+/* Значения показателей */
+.summary-card-content strong {
+  display: block;
+  color: var(--text-primary);
+  font-family: 'IBM Plex Sans', Arial, sans-serif !important;
+  font-size: clamp(22px, 2vw, 30px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+/* Сообщения загрузки и ошибки */
+.dashboard-error {
+  margin: 12px 0;
+  color: #ffaba4;
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+}
+
+.dashboard-loading {
+  margin: 12px 0;
+  color: var(--text-secondary);
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+}
+
+/* Гистограмма */
+.score-histogram {
+  min-width: 0;
+}
+
+.histogram-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.histogram-header h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.histogram-header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* Область графика */
+.histogram-chart {
+  width: 100%;
+  height: clamp(290px, 46vh, 480px);
+  margin-top: 20px;
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+}
+
+/* Подсказки графика */
+.score-histogram .recharts-wrapper,
+.score-histogram .recharts-text {
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+}
+
+/* Значения по интервалам */
+.histogram-values {
+  margin-top: 16px;
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+}
+
+.histogram-values summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.histogram-values dl {
+  display: grid;
+  gap: 0;
+  margin-top: 10px;
+  max-width: 430px;
+}
+
+.histogram-values dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.histogram-values dt {
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.histogram-values dd {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--text-primary);
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Планшеты */
+@media (max-width: 1050px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Телефоны */
+@media (max-width: 600px) {
+  .dashboard-page .page-header {
+    margin-bottom: 18px;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .summary-card {
+    min-height: 96px;
+    padding: 16px;
+  }
+
+  .summary-card-content strong {
+    font-size: 24px;
+  }
+
+  .histogram-header h2 {
+    font-size: 18px;
+  }
+
+  .histogram-chart {
+    height: 300px;
+  }
+}
+
+.dashboard-page .summary-card,
+.dashboard-page .summary-card * {
+  font-family: 'IBM Plex Sans', Arial, sans-serif !important;
+}
+
+.dashboard-page .summary-card {
+  align-items: center;
+}
+
+.dashboard-page .summary-card-content p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+.dashboard-page .summary-card-content strong {
+  display: block;
+  font-size: clamp(22px, 2vw, 30px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.dashboard-page .summary-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 18px;
+
+  min-height: 165px;
+  padding: 20px;
+
+  background: var(--bg-panel, #474B4F);
+  border: 1px solid var(--border, #6B6E70);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.dashboard-page .summary-card,
+.dashboard-page .summary-card * {
+  font-family: 'IBM Plex Sans', Arial, sans-serif !important;
+}
+
+.dashboard-page .summary-card-content p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+.dashboard-page .summary-card-content strong {
+  display: block;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.dashboard-page .summary-card > svg {
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+}

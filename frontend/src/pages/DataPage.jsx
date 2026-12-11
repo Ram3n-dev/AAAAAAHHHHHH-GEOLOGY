@@ -43,7 +43,7 @@ function DataPage() {
     <div className="data-page">
       <div className="page-header">
         <h1>Данные</h1>
-        <p>Месторождения и таблица признаков — из GeoLens API</p>
+        <p>Месторождения и таблица признаков</p>
       </div>
 
       <div className="data-toolbar">

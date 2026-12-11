@@ -6,33 +6,6 @@
   animation: geolens-enter .55s cubic-bezier(.2, .75, .25, 1) both;
 }
 
-.mp-header,
-.mp-heading,
-.mp-card-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-
-.mp-header {
-  align-items: flex-start;
-  margin-bottom: 26px;
-}
-
-.mp-header h1 {
-  margin: 6px 0 8px;
-  font-size: clamp(25px, 3vw, 34px);
-}
-
-.mp-header p,
-.mp-heading p {
-  margin: 0;
-  color: var(--text-secondary, #aab4ad);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
 .mp-eyebrow {
   font-size: 11px;
   font-weight: 700;
@@ -283,5 +256,32 @@
 
   .mp-card-summary {
     min-height: 0;
+  }
+}
+
+.models-page > .mp-header {
+  display: block;
+  margin: 0 0 22px;
+}
+
+.models-page > .mp-header h1 {
+  margin: 0 0 8px;
+}
+
+.models-page > .mp-header p {
+  margin: 0;
+  color: var(--text-secondary, #eef0eb);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.models-page > .mp-kpis {
+  margin-top: 0;
+  margin-bottom: 22px;
+}
+
+@media (max-width: 650px) {
+  .models-page > .mp-header {
+    margin-bottom: 18px;
   }
 }

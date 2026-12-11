@@ -98,14 +98,12 @@ export default function ModelsPage() {
 
   return (
     <main className="models-page">
-      <header className="mp-header">
-        <div>
-          <h1>Методы оценки перспективности</h1>
-          <p>
-            Сравнение методов ранжирования участков Енисейского кряжа
-            по совокупности геологических признаков.
-          </p>
-        </div>
+      <header className="page-header mp-header">
+        <h1>Методы оценки перспективности</h1>
+        <p>
+          Сравнение методов ранжирования участков Енисейского кряжа
+          по совокупности геологических признаков.
+        </p>
       </header>
 
       <section className="mp-kpis">

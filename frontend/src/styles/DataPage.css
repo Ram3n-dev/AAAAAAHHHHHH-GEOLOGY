@@ -89,6 +89,11 @@
   cursor: pointer;
   transition: all 0.2s;
 }
+
+.data-page .page-header p {
+  color: #eef0eb;
+}
+
 .icon-btn-sm:hover { background: #2a3040; color: #e0e6ed; }
 /* GeoLens palette lock */
 .analysis-page,.data-page,.placeholder-page{color:#FFFFFF!important}
