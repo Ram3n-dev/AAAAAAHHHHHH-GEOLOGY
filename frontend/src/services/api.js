@@ -7,25 +7,6 @@ const api = axios.create({
   },
 })
 
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
-
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token')
-      window.location.href = '/login'
-    }
-    return Promise.reject(error)
-  }
-)
-
 // GeoLens API: бэкенд FastAPI, прокси Vite /api -> localhost:8000.
 // Эндпоинты: /api/health, /api/deposits, /api/cell, /api/stats,
 // /api/scores.png, /api/scores.csv (Р-5).
@@ -56,6 +37,17 @@ export async function getCell(latitude, longitude, model = 'woe') {
 export async function getStats() {
   const { data } = await api.get('/stats')
   return data
+}
+
+export async function getModelAnalysis(model, signal) {
+  const { data } = await api.get(`/models/${encodeURIComponent(model)}/analysis`, { signal })
+  return data
+}
+
+export function apiError(error) {
+  const detail = error.response?.data?.detail
+  if (typeof detail === 'string') return detail
+  return error.response ? 'Сервер вернул ошибку. Повторите запрос.' : 'Нет связи с GeoLens API.'
 }
 
 export function getScoresPngUrl(model = 'woe') {

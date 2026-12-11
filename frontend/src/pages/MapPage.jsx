@@ -27,7 +27,6 @@ import {
   Maximize2,
   MapPinned,
   CircleDot,
-  Activity,
   Check,
   X,
 } from 'lucide-react'
@@ -39,6 +38,7 @@ import {
   getDeposits,
   getModels,
   getScoresMapPngUrl,
+  getStats,
 } from '../services/api'
 
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
@@ -57,15 +57,6 @@ const MAX_FIT_ZOOM = 12
 
 const MIN_ZOOM = 2
 const MAX_ZOOM = 19
-
-// Область расчётных данных.
-// Важно: это географические границы изображения,
-// а не точная геопривязка исходного растра.
-
-const SCORES_BOUNDS = [
-  [58.5, 92.3],
-  [60.6, 95.0],
-]
 
 // --------------------------------------------------
 // ИКОНКА МЕСТОРОЖДЕНИЯ
@@ -1297,9 +1288,6 @@ function MapPage() {
   const [showScores, setShowScores] =
     useState(true)
 
-  const [showSeismicData, setShowSeismicData] =
-    useState(false)
-
   const [baseLayer, setBaseLayer] =
     useState('standard')
 
@@ -1309,11 +1297,9 @@ function MapPage() {
   const [model, setModel] =
     useState('woe')
 
-  const [models, setModels] = useState([
-    { id: 'woe', available: true },
-    { id: 'xgboost', available: false },
-    { id: 'blend', available: false },
-  ])
+  const [models, setModels] = useState([])
+  const [scoresBounds, setScoresBounds] = useState(null)
+  const [catalogError, setCatalogError] = useState('')
 
   // Счётчик запросов. Позволяет игнорировать
   // ответы предыдущих запросов getCell.
@@ -1403,47 +1389,23 @@ function MapPage() {
           return
         }
 
-        const normalized = [
-          'woe',
-          'xgboost',
-          'blend',
-        ].map((id) => {
-          const serverModel = list.find(
-            (item) => item.id === id
-          )
-
-          const defaultAvailable = id === 'woe'
-
-          return {
-            id,
-            available: serverModel
-              ? Boolean(serverModel.available)
-              : defaultAvailable,
-          }
-        })
-
-        setModels(normalized)
-
-        // Если текущая модель больше недоступна,
-        // переключаемся на WoE, если он доступен.
-
-        const currentModel = normalized.find(
-          (item) => item.id === model
-        )
-
-        if (
-          currentModel &&
-          !currentModel.available
-        ) {
-          setModel('woe')
+        setModels(list)
+        if (!list.some((item) => item.id === model && item.available)) {
+          setModel(list.find((item) => item.available)?.id ?? '')
         }
-      } catch {
-        // При недоступности списка моделей
-        // оставляем первоначальные настройки.
+      } catch (error) {
+        if (!cancelled) setCatalogError(getErrorMessage(error))
       }
     }
 
     loadModels()
+    getStats().then(({ area }) => {
+      if (!cancelled) setScoresBounds([
+        [area.lat_min, area.lon_min], [area.lat_max, area.lon_max],
+      ])
+    }).catch((error) => {
+      if (!cancelled) setCatalogError(getErrorMessage(error))
+    })
 
     return () => {
       cancelled = true
@@ -1459,7 +1421,7 @@ function MapPage() {
   )
 
   const modelLabel =
-    MODEL_TEXT[model]?.label || model
+    MODEL_TEXT[model]?.label || modelInfo?.label || model
 
   // ----------------------------------------------
   // КООРДИНАТЫ МЕСТОРОЖДЕНИЙ
@@ -1559,10 +1521,7 @@ function MapPage() {
 
   const handleChangeModel = useCallback(
     (nextModel) => {
-      if (
-        nextModel === model ||
-        !MODEL_TEXT[nextModel]
-      ) {
+      if (nextModel === model) {
         return
       }
 
@@ -1658,11 +1617,8 @@ function MapPage() {
   // СЧЁТЧИК АКТИВНЫХ СЛОЁВ
   // ----------------------------------------------
 
-  const enabledLayersCount = [
-    showDeposits,
-    showScores,
-    showSeismicData,
-  ].filter(Boolean).length
+  const layerVisibility = [showDeposits, showScores]
+  const enabledLayersCount = layerVisibility.filter(Boolean).length
 
   // ----------------------------------------------
   // ОТОБРАЖЕНИЕ
@@ -1737,18 +1693,18 @@ function MapPage() {
                   disabled={!item.available}
                   title={
                     item.available
-                      ? MODEL_TEXT[item.id]?.hint
-                      : 'Метод сейчас недоступен'
+                      ? MODEL_TEXT[item.id]?.hint || item.explanation
+                      : item.error || 'Метод сейчас недоступен'
                   }
                   onClick={() => {
                     handleChangeModel(item.id)
                   }}
                 >
-                  {MODEL_TEXT[item.id]?.label ||
-                    item.id}
+                  {MODEL_TEXT[item.id]?.label || item.label}
                 </button>
               ))}
             </div>
+            {catalogError && <p role="alert">{catalogError}</p>}
 
           </section>
 
@@ -1924,7 +1880,7 @@ function MapPage() {
               </div>
 
               <span className="section-count">
-                {enabledLayersCount}/3
+                {enabledLayersCount}/{layerVisibility.length}
               </span>
             </div>
 
@@ -1949,27 +1905,7 @@ function MapPage() {
                 color="#61892f"
               />
 
-              <LayerToggle
-                checked={showSeismicData}
-                onChange={setShowSeismicData}
-                icon={Activity}
-                title="Сейсмические данные"
-                description="Данные отсутствуют"
-                color="#86c232"
-              />
-
             </div>
-
-            {showSeismicData && (
-              <div className="layer-notice">
-                <Activity size={16} />
-
-                <p>
-                  Сейсмические данные по площади
-                  пока не загружены.
-                </p>
-              </div>
-            )}
 
           </section>
 
@@ -2240,11 +2176,11 @@ function MapPage() {
               РАСТРОВЫЙ СЛОЙ ПЕРСПЕКТИВНОСТИ
           ==================================== */}
 
-          {showScores && (
+          {showScores && scoresBounds && modelInfo?.available && (
             <ImageOverlay
               key={`scores-${model}`}
               url={getScoresMapPngUrl(model)}
-              bounds={SCORES_BOUNDS}
+              bounds={scoresBounds}
               opacity={0.6}
               zIndex={10}
             />

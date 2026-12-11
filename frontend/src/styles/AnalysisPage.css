@@ -1,95 +1,67 @@
-.analysis-page { max-width: 1400px; margin: 0 auto; }
-.analysis-tabs {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 32px;
-  flex-wrap: wrap;
+.geolens-panel {
+  background: #292e31;
+  border: 1px solid var(--border);
+  padding: clamp(14px, 2.5vw, 26px);
+  min-width: 0;
 }
-.analysis-tab {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 20px;
-  background: #1a1f2e;
-  border: 1px solid #2a3040;
-  border-radius: 8px;
-  color: #a0aec0;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.analysis-tab:hover { background: #2a3040; color: #e0e6ed; }
-.analysis-tab.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border-color: transparent;
-}
-.analysis-content { display: flex; flex-direction: column; gap: 24px; }
-.analysis-card {
-  background: #1a1f2e;
-  border: 1px solid #2a3040;
-  border-radius: 12px;
-  padding: 24px;
-}
-.analysis-card h3 { margin-bottom: 24px; font-size: 18px; }
-.analysis-insights {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 16px;
-}
-.insight-card {
-  background: #1a1f2e;
-  border: 1px solid #2a3040;
-  border-radius: 12px;
-  padding: 20px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.insight-card svg { color: #667eea; flex-shrink: 0; }
-.insight-card h4 { font-size: 16px; margin-bottom: 4px; }
-.insight-card p { color: #a0aec0; font-size: 14px; }
 
-.ml-section { display: flex; justify-content: center; }
-.ml-card {
-  background: #1a1f2e;
-  border: 1px solid #2a3040;
-  border-radius: 12px;
-  padding: 40px;
-  text-align: center;
-  max-width: 500px;
-  width: 100%;
+.geolens-panel h2 { margin-bottom: 10px; font-size: 20px; }
+.geolens-field { display: grid; gap: 5px; max-width: 380px; color: var(--text-secondary); }
+.geolens-field select { cursor: pointer; }
+.geolens-panel [role="alert"], .analysis-page [role="alert"], .reports-page > [role="alert"] {
+  margin-top: 12px;
+  color: #ffaba4;
 }
-.ml-card svg { color: #667eea; margin-bottom: 16px; }
-.ml-card h3 { font-size: 24px; margin-bottom: 8px; }
-.ml-card > p { color: #a0aec0; margin-bottom: 32px; }
-.ml-metrics {
+.analysis-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-  margin-bottom: 32px;
+  grid-template-columns: minmax(210px, 1fr) minmax(0, 2.6fr);
+  align-items: start;
+  gap: 18px;
+  margin-top: 18px;
 }
-.metric { text-align: center; }
-.metric-value {
-  font-size: 32px;
-  font-weight: 700;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  margin-bottom: 8px;
+
+.training-stats > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
 }
-.metric-label { color: #a0aec0; font-size: 14px; }
-/* GeoLens palette lock */
-.analysis-page,.data-page,.placeholder-page{color:#FFFFFF!important}
-.analysis-card,.insight-card,.ml-card,.stat-box,.data-table-container,.model-card,.scenario-card,.report-card,.settings-card{background:#474B4F!important;border:1px solid #6B6E70!important;border-radius:0!important;color:#FFFFFF!important}
-.analysis-tab,.search-box,.filter-select,.icon-btn-sm{background:#222629!important;border:1px solid #6B6E70!important;border-radius:0!important;color:#FFFFFF!important}
-.analysis-tab:hover,.analysis-tab.active,.icon-btn-sm:hover{background:#61892F!important;border-color:#86C232!important;color:#FFFFFF!important}
-.analysis-card h3,.insight-card h4,.ml-card h3,.model-card h3,.scenario-card h3,.report-info h3,.settings-card h3,.data-name{color:#FFFFFF!important}
-.analysis-card p,.insight-card p,.ml-card>p,.metric-label,.model-accuracy,.scenario-confidence,.report-meta,.settings-card p,.data-table td,.stat-box .stat-label{color:#eef0eb!important}
-.analysis-page svg,.data-page .stat-box svg,.model-icon,.report-icon,.settings-card svg,.insight-card svg,.ml-card svg{color:#86C232!important}
-.data-table thead,.data-table th,.icon-btn-sm{background:#222629!important;color:#FFFFFF!important}
-.data-table td{border-color:#6B6E70!important}.data-table tbody tr:hover{background:#61892F!important}
-.type-badge,.model-status,.scenario-status{background:#222629!important;color:#86C232!important;border:1px solid #6B6E70!important;border-radius:0!important}
-.metric-value{background:none!important;-webkit-text-fill-color:#86C232!important;color:#86C232!important}
+.training-stats dd { text-align: right; font-weight: 650; }
+.model-note { color: var(--text-muted); margin-top: 12px; }
+.contribution-axis-title { color: var(--text-muted); margin-bottom: 16px; }
+.contribution-row {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr) minmax(70px, auto);
+  align-items: center;
+  column-gap: 12px;
+  min-height: 36px;
+}
+.contribution-row strong { text-align: right; font-variant-numeric: tabular-nums; }
+.contribution-track {
+  position: relative;
+  min-height: 36px;
+  align-self: stretch;
+  background: #222629;
+}
+.contribution-track::before {
+  content: '';
+  position: absolute;
+  height: 100%;
+  left: var(--zero);
+  border-left: 1px solid var(--text-secondary);
+  z-index: 1;
+}
+.contribution-track > span { position: absolute; top: 9px; bottom: 9px; }
+.bar-positive { background: var(--accent); }
+.bar-negative { background: var(--warning); }
+.contribution-axis { position: relative; align-self: start; border-top: 1px solid var(--border); }
+.contribution-axis span { position: absolute; top: 6px; transform: translateX(-50%); white-space: nowrap; font-size: 11px; }
+.contribution-axis span:first-child { transform: none; }
+.contribution-axis span:last-child:not(:first-child) { transform: translateX(-100%); }
+
+@media (max-width: 1050px) {
+  .analysis-grid { grid-template-columns: 1fr; }
+}

@@ -1,132 +1,79 @@
-import {
-  TrendingUp,
-  MapPin,
-  Database,
-  BarChart3,
-  ArrowUpRight,
-  ArrowDownRight
-} from 'lucide-react'
-import {
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
-} from 'recharts'
+import { useEffect, useState } from 'react'
+import { MapPin, Grid, Brain, Mountain } from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { apiError, getStats } from '../services/api'
+import { formatNumber } from '../services/format'
 import '../styles/DashboardPage.css'
 
-function DashboardPage() {
-  const stats = [
-    { title: 'Активных участков', value: '12', change: '+2', trend: 'up', icon: MapPin, color: '#86c232' },
-    { title: 'Точек данных', value: '2,847', change: '+156', trend: 'up', icon: Database, color: '#61892f' },
-    { title: 'Моделей ML', value: '8', change: '+1', trend: 'up', icon: BarChart3, color: '#86c232' },
-    { title: 'Прогноз ресурсов', value: '₽2.4B', change: '-5%', trend: 'down', icon: TrendingUp, color: '#61892f' },
-  ]
+export default function DashboardPage() {
+  const [stats, setStats] = useState(null)
+  const [error, setError] = useState('')
 
-  const chartData = [
-    { month: 'Янв', value: 400 },
-    { month: 'Фев', value: 300 },
-    { month: 'Мар', value: 600 },
-    { month: 'Апр', value: 800 },
-    { month: 'Май', value: 700 },
-    { month: 'Июн', value: 900 },
-  ]
+  useEffect(() => {
+    let active = true
+    getStats().then((data) => active && setStats(data))
+      .catch((error) => active && setError(apiError(error)))
+    return () => { active = false }
+  }, [])
 
-  const barData = [
-    { name: 'Au', value: 65 },
-    { name: 'Cu', value: 45 },
-    { name: 'Fe', value: 80 },
-    { name: 'Ag', value: 35 },
+  const cards = stats && [
+    ['Территория', stats.territory, MapPin],
+    ['Ячеек территории', formatNumber(stats.cells), Grid],
+    ['Моделей ML', formatNumber(stats.model_count), Brain],
+    ['Известных месторождений', formatNumber(stats.deposits), Mountain],
   ]
+  const histogram = stats?.histogram
+  const bins = histogram?.bins.map((bin) => ({
+    ...bin,
+    label: `${formatNumber(bin.lower)} … ${formatNumber(bin.upper)}`,
+  }))
 
   return (
     <div className="dashboard-page">
-      <div className="page-header">
-        <h1>Dashboard</h1>
-        <p>Обзор геологоразведочных работ</p>
-      </div>
-
-      <div className="stats-grid">
-        {stats.map((stat, index) => {
-          const Icon = stat.icon
-          return (
-            <div key={index} className="stat-card">
-              <div className="stat-header">
-                <div className="stat-icon" style={{ background: stat.color }}>
-                  <Icon size={24} />
-                </div>
-                <div className={`stat-trend ${stat.trend}`}>
-                  {stat.trend === 'up' ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
-                  {stat.change}
-                </div>
-              </div>
-              <div className="stat-value">{stat.value}</div>
-              <div className="stat-title">{stat.title}</div>
-            </div>
-          )
-        })}
-      </div>
-
-      <div className="charts-grid">
-        <div className="chart-card">
-          <h3>Динамика разведки</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#474b4f" />
-              <XAxis dataKey="month" stroke="#eef0eb" />
-              <YAxis stroke="#eef0eb" />
-              <Tooltip contentStyle={{ background: '#222629', border: '1px solid #474b4f', borderRadius: '0px' }} />
-              <Line type="monotone" dataKey="value" stroke="#86c232" strokeWidth={2} dot={{ fill: '#86c232', r: 4 }} />
-            </LineChart>
-          </ResponsiveContainer>
+      <div className="page-header"><h1>Dashboard</h1></div>
+      {error && <p role="alert">{error}</p>}
+      {!stats && !error && <p role="status">Загрузка статистики…</p>}
+      {cards && (
+        <div className="summary-grid">
+          {cards.map(([label, value, Icon]) => (
+            <article className="geolens-panel summary-card" key={label}>
+              <Icon size={20} aria-hidden="true" />
+              <div><p>{label}</p><strong>{value}</strong></div>
+            </article>
+          ))}
         </div>
-
-        <div className="chart-card">
-          <h3>Концентрация минералов</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={barData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#474b4f" />
-              <XAxis dataKey="name" stroke="#eef0eb" />
-              <YAxis stroke="#eef0eb" />
-              <Tooltip contentStyle={{ background: '#222629', border: '1px solid #474b4f', borderRadius: '0px' }} />
-              <Bar dataKey="value" fill="#61892f" radius={[0, 0, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      <div className="recent-activity">
-        <h3>Последняя активность</h3>
-        <div className="activity-list">
-          <div className="activity-item">
-            <div className="activity-icon" style={{ background: '#86c232' }}><MapPin size={16} /></div>
-            <div className="activity-content">
-              <div className="activity-title">Добавлен новый участок "Северный-3"</div>
-              <div className="activity-time">2 часа назад</div>
-            </div>
+      )}
+      {bins?.length > 0 && (
+        <section className="geolens-panel score-histogram">
+          <h2>Распределение оценок перспективности</h2>
+          <p>Сырые оценки — {histogram.model}. По вертикали — число ячеек.</p>
+          <div className="histogram-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={bins} barCategoryGap={0} margin={{ left: 10, right: 24, bottom: 20 }}>
+                <CartesianGrid vertical={false} stroke="var(--border)" />
+                <XAxis dataKey="lower" tickFormatter={formatNumber} stroke="var(--text-secondary)"
+                  label={{ value: 'Нижняя граница интервала оценки', position: 'bottom', fill: 'var(--text-secondary)' }} />
+                <YAxis ticks={histogram.ticks} domain={histogram.ticks} tickFormatter={formatNumber}
+                  stroke="var(--text-secondary)" />
+                <Tooltip
+                  labelFormatter={(_, items) => items[0]?.payload.label}
+                  formatter={(count) => [formatNumber(count), 'Ячеек']}
+                  cursor={{ fill: 'var(--accent-soft)' }}
+                  contentStyle={{ background: 'var(--bg-main)', borderColor: 'var(--border)' }}
+                  itemStyle={{ color: 'var(--text-primary)' }}
+                />
+                <Bar dataKey="count" fill="var(--accent)" stroke="var(--bg-main)" isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
-          <div className="activity-item">
-            <div className="activity-icon" style={{ background: '#61892f' }}><Database size={16} /></div>
-            <div className="activity-content">
-              <div className="activity-title">Загружено 24 новых пробы</div>
-              <div className="activity-time">5 часов назад</div>
-            </div>
-          </div>
-          <div className="activity-item">
-            <div className="activity-icon" style={{ background: '#86c232' }}><BarChart3 size={16} /></div>
-            <div className="activity-content">
-              <div className="activity-title">Обновлена модель прогнозирования</div>
-              <div className="activity-time">Вчера</div>
-            </div>
-          </div>
-        </div>
-      </div>
+          <details className="histogram-values">
+            <summary>Значения по интервалам</summary>
+            <dl>{bins.map((bin) => (
+              <div key={bin.lower}><dt>{bin.label}</dt><dd>{formatNumber(bin.count)}</dd></div>
+            ))}</dl>
+          </details>
+        </section>
+      )}
     </div>
   )
 }
-
-export default DashboardPage

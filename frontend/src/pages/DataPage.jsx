@@ -36,7 +36,7 @@ function DataPage() {
   }, [])
 
   const filteredData = deposits.filter((item) =>
-    item.name.toLowerCase().includes(searchTerm.toLowerCase())
+    (item.name ?? '').toLowerCase().includes(searchTerm.toLowerCase())
   )
 
   return (
@@ -106,7 +106,7 @@ function DataPage() {
             <Database size={24} />
             <div className="stat-info">
               <div className="stat-value">{stats.cells}</div>
-              <div className="stat-label">Всего ячеек (1×1 км)</div>
+              <div className="stat-label">Всего ячеек</div>
             </div>
           </div>
           <div className="stat-box">

@@ -6,8 +6,6 @@ import {
   BarChart3,
   Brain,
   FileText,
-  GitBranch,
-  Settings,
   Compass
 } from 'lucide-react'
 import '../styles/Sidebar.css'
@@ -20,8 +18,6 @@ function Sidebar() {
     { path: '/analysis', icon: BarChart3, label: 'Анализ' },
     { path: '/models', icon: Brain, label: 'Модели' },
     { path: '/reports', icon: FileText, label: 'Отчёты' },
-    { path: '/scenarios', icon: GitBranch, label: 'Сценарии' },
-    { path: '/settings', icon: Settings, label: 'Настройки' },
   ]
 
   return (
@@ -49,7 +45,6 @@ function Sidebar() {
         })}
       </nav>
 
-      <div className="sidebar-footer"><span className="sidebar-status-dot" /> GEOLOGICAL INTELLIGENCE <span>v1.0</span></div>
     </aside>
   )
 }

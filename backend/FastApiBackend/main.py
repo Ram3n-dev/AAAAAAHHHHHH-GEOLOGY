@@ -5,6 +5,7 @@ GeoLens backend (костыльный пока что)
 import pandas as pd
 import csv
 import io
+from functools import lru_cache
 from pathlib import Path
 
 import matplotlib
@@ -13,10 +14,17 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import Response, StreamingResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pyproj import Transformer
 
 from fastapi.middleware.cors import CORSMiddleware
+
+if __package__:
+    from .reporting import report_router
+else:
+    from reporting import report_router
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
@@ -25,11 +33,14 @@ import json
 
 from geolens import load_model, explain_cell, score_woe
 from geolens import check_additivity, explain_tree_cell, load_tree_model, score_tree
+from geolens.validation import sha256_file
+from geolens.woe import woe_contributions
 
 LAT = (58.5, 60.6)
 LON = (92.3, 95.0)
 FEATURES = ["elevation", "magnetic", "gravity",
             "lithology_group", "dist_fault_km", "dist_contact_km"]
+TERRITORY = "Енисейский кряж"
 
 def _find_file(relative: str) -> Path:
     name = Path(relative)
@@ -81,6 +92,7 @@ try:
 except FileNotFoundError:
     XGB_ERROR = "нет файла data/processed/xgb_model.joblib (python backend/scripts/train_serving_xgb.py configs/serving_xgb.json)"
 except Exception as error:  
+    XGB_MODEL = None
     XGB_ERROR = f"{type(error).__name__}: {error}"
 
 if XGB_MODEL is not None:
@@ -119,7 +131,7 @@ def _build_scores_png(pct, label="WoE") -> bytes:
                     extent=(LON[0], LON[1], LAT[0], LAT[1]), aspect="auto")
     ax.set_xlabel("longitude")
     ax.set_ylabel("latitude")
-    ax.set_title(f"GeoLens {label} score percentile (35,694 cells)")
+    ax.set_title(f"GeoLens {label} score percentile ({len(CELLS):,} cells)")
     fig.colorbar(img, ax=ax, label="score percentile")
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=150, bbox_inches="tight")
@@ -282,7 +294,7 @@ _PNG_CACHE = {"woe": _SCORES_PNG}
 app = FastAPI(title="GeoLens API", version="0.4.0")
 app.add_middleware(  
     CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_methods=["GET"], allow_headers=["*"])
+    allow_methods=["GET", "POST", "PUT"], allow_headers=["*"])
 
 
 @app.get("/api/health")
@@ -299,8 +311,8 @@ def health():
 @app.get("/api/models")
 def models():
     """Какие модели доступны и что о них известно (честная OOF-оценка, пояснения). Для переключателя в интерфейсе."""
-    return [
-        {"id": "woe", "label": "WoE", "available": True, "explanation": "вклады классов WoE (лог-шансы)",
+    entries = [
+        {"id": "woe", "label": "Weights of Evidence", "available": True, "explanation": "вклады классов WoE (лог-шансы)",
          "score": "перцентиль суммы весов; не вероятность"},
         {"id": "xgboost", "label": "XGBoost", "available": XGB_MODEL is not None, "error": XGB_ERROR,
          "explanation": "TreeSHAP: вклад каждого признака в сырую оценку (лог-шансы)",
@@ -312,6 +324,8 @@ def models():
          "score": "перцентиль среднего перцентиля двух методов; не вероятность",
          "oof": (XGB_META.get("oof") or {}).get("blend")},
     ]
+    return [{**entry, "analysis": entry["id"] in _ANALYSIS,
+             "version": _MODEL_VERSIONS.get(entry["id"])} for entry in entries]
 
 
 @app.get("/api/deposits")
@@ -534,8 +548,179 @@ def layer_png(layer_id: str):
 
 @app.get("/api/stats")
 def stats():
-    return {"cells": len(CELLS), "deposits": len(DEPOSITS),
+    return {"territory": TERRITORY, "cells": len(CELLS), "deposits": len(DEPOSITS),
+            "model_count": sum(entry["available"] and entry["analysis"] for entry in models()),
+            "histogram": _score_histogram(),
             "area": {"lat_min": LAT[0], "lat_max": LAT[1],
                      "lon_min": LON[0], "lon_max": LON[1]},
             "features": FEATURES,
             "lithology_missing": sum(c["lithology_group"] is None for c in CELLS)}
+
+
+@lru_cache
+def _score_histogram():
+    counts, edges = np.histogram(_SCORES.to_numpy(), bins="sturges")
+    return {
+        "model": "Weights of Evidence",
+        "ticks": [0, int(counts.max())],
+        "bins": [
+            {"lower": float(lower), "upper": float(upper), "count": int(count)}
+            for lower, upper, count in zip(edges, edges[1:], counts)
+        ],
+    }
+
+
+_MODEL_VERSIONS = {"woe": sha256_file(MODEL_PATH)[:12]}
+if XGB_MODEL is not None:
+    _MODEL_VERSIONS["xgboost"] = sha256_file(_xgb_path)[:12]
+
+
+def _woe_analysis():
+    # Serving weights and alpha are documented in decisions Р-019 and Р-022.
+    return (
+        list(MODEL),
+        {"Бинов": _N_BINS, "Сглаживание α": 0.5,
+         "Проверка качества": "OOF"},
+        woe_contributions(_DF, MODEL).mean(),
+        "Средний вклад по всем ячейкам (лог-шансы)",
+        None,
+    )
+
+
+def _xgb_analysis():
+    params = XGB_META.get("params") or getattr(XGB_MODEL, "params", {})
+    importance = XGB_MODEL.feature_importance().set_index("feature")["importance"]
+    training = dict(params)
+    if XGB_META.get("seed") is not None:
+        training["Seed"] = XGB_META["seed"]
+    if XGB_META.get("oof"):
+        training["Проверка качества"] = "OOF"
+    return (
+        XGB_MODEL.features, training, importance, "Важность признака (нормированный gain)",
+        None if params and XGB_META.get("oof") and all(
+            name in XGB_META for name in ("n_cells", "n_deposits")
+        )
+        else "TODO: добавить недостающие метаданные обучения и пространственной проверки XGBoost.",
+    )
+
+
+_ANALYSIS = {"woe": _woe_analysis, "xgboost": _xgb_analysis}
+
+
+@app.get("/api/models/{model}/analysis")
+@lru_cache
+def model_analysis(model: str):
+    if model not in _ANALYSIS:
+        raise HTTPException(404, "Для этой модели нет сводного анализа.")
+    _pick(model)
+    features, params, values, axis, note = _ANALYSIS[model]()
+    entry = next(item for item in models() if item["id"] == model)
+    meta = XGB_META if model == "xgboost" else {"n_deposits": len(DEPOSITS), "n_cells": len(CELLS)}
+    training = {"Месторождений": meta.get("n_deposits"), "Ячеек": meta.get("n_cells"),
+                "Признаков": len(features), **params}
+    contributions = []
+    for feature in features:
+        key = "lithology" if feature == "lithology_group" else feature
+        contributions.append({
+            "id": feature,
+            "label": _LAYER_DEFINITIONS.get(key, {}).get("label", feature),
+            "value": round(float(values.get(feature, 0.0)), 6),
+        })
+    low = min(0, *(item["value"] for item in contributions))
+    high = max(0, *(item["value"] for item in contributions))
+    segments = [(start, stop) for start, stop in ((low, 0), (0, high)) if start != stop]
+    ticks = sorted({0, *(round(float(tick), 6) for start, stop in segments
+                         for tick in np.linspace(start, stop, 4))})
+    return {
+        "model": entry,
+        "training": [{"label": label, "value": value} for label, value in training.items() if value is not None],
+        "contributions": contributions,
+        "ticks": ticks,
+        "axis": axis,
+        "note": note,
+    }
+
+
+def _report_validation(model, cutoff):
+    share = 1 - cutoff
+    percent = round(share * 100)
+    if model == "woe":
+        metrics = pd.read_csv(_find_file("data/processed/woe_geological_baseline/spatial_cv_metrics.csv"))
+        folds = metrics[(metrics["n_bins"] == _N_BINS) & np.isclose(metrics["area_fraction"], share)]
+        if folds.empty:
+            return None
+        return {"top_percent": percent, "found_expected": float(folds["found_expected"].sum()),
+                "deposits": int(folds["test_deposits"].sum())}
+    if model == "xgboost":
+        oof = XGB_META.get("oof") or {}
+        result = oof.get("results", {}).get(f"top_{percent}pct")
+        if not result:
+            return None
+        validation = {"top_percent": percent, "found_expected": result["found_expected"],
+                      "deposits": result["n_deposits"]}
+        criterion = oof.get("criterion") or {}
+        if np.isclose(criterion.get("fraction", -1), share):
+            validation["threshold"] = criterion["min_found"]
+            validation["passed"] = oof["criterion_passed"]
+        return validation
+    return None
+
+
+def report_facts(model: str):
+    from scipy.ndimage import label, find_objects
+
+    analysis = model_analysis(model)
+    scores, percentiles = _pick(model)
+    # Смежные по стороне ячейки из верхнего дециля образуют зоны.
+    cutoff = 0.9
+    valid = _CELL_GRID >= 0
+    selected = valid.copy()
+    selected[valid] = percentiles.to_numpy()[_CELL_GRID[valid]] >= cutoff
+    labels, zone_count = label(selected)
+    counts = np.bincount(labels[selected], minlength=zone_count + 1)
+    slices = find_objects(labels)
+    zones = []
+    for zone in sorted(range(1, zone_count + 1), key=lambda i: -counts[i])[:10]:
+        bounds = slices[zone - 1]
+        indices = _CELL_GRID[bounds][labels[bounds] == zone]
+        peak = int(indices[np.argmax(scores.to_numpy()[indices])])
+        zones.append({
+            "cells": len(indices), "latitude": CELLS[peak]["latitude"],
+            "longitude": CELLS[peak]["longitude"], "score": float(scores.iloc[peak]),
+        })
+    return {
+        "territory": TERRITORY, "model": analysis["model"]["label"],
+        "version": analysis["model"]["version"], "training": analysis["training"],
+        "contributions": analysis["contributions"], "axis": analysis["axis"],
+        "deposits": deposits(), "zones": zones,
+        "zone_count": zone_count, "zone_cells": int(selected.sum()), "cutoff_percent": int(cutoff * 100),
+        "validation": _report_validation(model, cutoff),
+        "limitations": [
+            "Рейтинг ячеек предназначен для отбора участков для дальнейшей геологической проверки.",
+            "Наличие месторождений в наборе итогового обучения может завышать их оценку.",
+            "Качество ранжирования оценивается на отложенных пространственных блоках.",
+            "В таблице отсутствуют даты открытия месторождений.",
+            *([analysis["note"]] if analysis["note"] else []),
+        ],
+        "sources": [
+            "Таблица признаков и известных месторождений: data/processed/features_table_geo.csv",
+            ("Протокол XGBoost: configs/serving_xgb.json" if model == "xgboost"
+             else "Пространственная проверка WoE: data/processed/woe_geological_baseline/spatial_cv_metrics.csv"),
+        ],
+    }
+
+
+app.include_router(report_router(report_facts))
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, error):
+    if request.url.path.startswith("/api/reports/settings"):
+        messages = {
+            "base_url": "Укажите корректный базовый URL HTTP(S) без логина, пароля и параметров.",
+            "model": "Укажите имя модели провайдера.",
+            "api_key": "Проверьте формат API-ключа.",
+        }
+        field = error.errors()[0]["loc"][-1]
+        return JSONResponse(status_code=422, content={"detail": messages.get(field, "Проверьте поля провайдера.")})
+    return await request_validation_exception_handler(request, error)

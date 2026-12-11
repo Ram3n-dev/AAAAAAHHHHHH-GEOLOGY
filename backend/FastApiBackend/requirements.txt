@@ -1,5 +1,6 @@
 
-fastapi
+fastapi>=0.100
+pydantic>=2
 uvicorn[standard]
 pandas
 numpy
@@ -10,3 +11,5 @@ xgboost
 joblib
 pyproj
 Pillow
+httpx
+python-docx

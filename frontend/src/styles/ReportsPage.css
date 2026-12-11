@@ -1,0 +1,15 @@
+.reports-page { display: grid; gap: 18px; }
+.report-heading, .report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.report-heading { justify-content: space-between; }
+.report-actions { align-items: end; }
+.report-actions button { min-height: 40px; }
+.report-create > p, .provider-form > p { margin-top: 12px; }
+.provider-form fieldset { display: grid; gap: 12px; border: 0; }
+.report-preview > section + section { margin-top: 16px; }
+.report-preview h3, .report-preview p + p { margin-top: 6px; }
+.report-table { overflow-x: auto; margin-top: 12px; }
+.report-table table { width: 100%; border-collapse: collapse; }
+.report-table caption { color: var(--text-secondary); text-align: left; font-weight: 650; padding: 4px 0; }
+.report-table th, .report-table td { padding: 8px; text-align: left; border-bottom: 1px solid var(--border); }
+.report-table th { background: var(--bg-main); }
+.reports-page button:disabled { opacity: .65; cursor: default; }

@@ -1,39 +1,28 @@
-import { Brain, Cpu, TrendingUp, CheckCircle } from 'lucide-react'
+import { Brain, Cpu, CheckCircle } from 'lucide-react'
+import { useModelCatalog } from '../components/ModelSelect'
 import '../styles/PlaceholderPage.css'
 
-function ModelsPage() {
-  const models = [
-    { name: 'Random Forest', status: 'trained', accuracy: '94.2%' },
-    { name: 'Neural Network', status: 'training', accuracy: '-' },
-    { name: 'SVM Classifier', status: 'trained', accuracy: '89.7%' },
-  ]
+export default function ModelsPage() {
+  const { models, error } = useModelCatalog()
 
   return (
     <div className="placeholder-page">
-      <div className="page-header">
-        <h1>Модели машинного обучения</h1>
-        <p>Управление и обучение ML моделей</p>
-      </div>
-
+      <div className="page-header"><h1>Модели машинного обучения</h1></div>
+      {error && <p role="alert">{error}</p>}
+      {!models && !error && <p role="status">Загрузка моделей…</p>}
       <div className="models-grid">
-        {models.map((model, index) => (
-          <div key={index} className="model-card">
+        {models?.map((model) => (
+          <div key={model.id} className="model-card">
             <Brain size={32} className="model-icon" />
-            <h3>{model.name}</h3>
-            <div className={`model-status status-${model.status}`}>
-              {model.status === 'trained' ? (<><CheckCircle size={16} />Обучена</>) : (<><Cpu size={16} />Обучение...</>)}
+            <h3>{model.label}</h3>
+            <div className={`model-status status-${model.available ? 'trained' : 'inactive'}`}>
+              {model.available ? <><CheckCircle size={16} />Доступна</> : <><Cpu size={16} />Недоступна</>}
             </div>
-            {model.accuracy !== '-' && (
-              <div className="model-accuracy">
-                <TrendingUp size={16} />
-                Accuracy: {model.accuracy}
-              </div>
-            )}
+            {model.version && <p className="model-accuracy">Версия {model.version}</p>}
+            {model.explanation && <p>{model.explanation}</p>}
           </div>
         ))}
       </div>
     </div>
   )
 }
-
-export default ModelsPage

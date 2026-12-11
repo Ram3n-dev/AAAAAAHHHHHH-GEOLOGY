@@ -21,6 +21,10 @@ venv/
 *.sqlite
 *.sqlite3
 
+# Locally trained serving artifacts
+/data/processed/xgb_model.joblib
+/data/processed/xgb_model_meta.json
+
 # Logs and OS files
 *.log
 .DS_Store

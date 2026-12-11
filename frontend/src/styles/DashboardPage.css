@@ -1,26 +1,22 @@
-/* Dashboard: строгая палитра GeoLens, высокий контраст */
-.dashboard-page{max-width:1400px;margin:0 auto;color:#eef0eb}
-.page-header{margin-bottom:32px}
-.page-header h1{font-size:32px;font-weight:600;margin-bottom:8px;color:#eef0eb}
-.page-header p{color:#c4c9c1;font-size:16px}
-.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;margin-bottom:32px}
-.stat-card,.chart-card,.recent-activity{background:#474B4F;border:1px solid #6B6E70;border-radius:0;padding:24px;color:#eef0eb}
-.stat-card{transition:transform .22s ease,border-color .22s ease}
-.stat-card:hover{transform:translateY(-3px);border-color:#86C232}
-.stat-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-.stat-icon,.activity-icon{width:48px;height:48px;border-radius:0!important;display:flex;align-items:center;justify-content:center;color:#222629!important;background:#86C232!important}
-.stat-trend{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;padding:4px 8px;border:1px solid #6B6E70;border-radius:0;color:#86C232;background:#222629}
-.stat-trend.down{color:#86C232;background:#222629}
-.stat-value{font-size:32px;font-weight:700;margin-bottom:8px;color:#FFFFFF}
-.stat-title{color:#eef0eb;font-size:14px}
-.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:24px;margin-bottom:32px}
-.chart-card h3,.recent-activity h3{margin-bottom:24px;font-size:18px;color:#FFFFFF}
-.activity-list{display:flex;flex-direction:column;gap:16px}
-.activity-item{display:flex;align-items:center;gap:16px;padding:16px;background:#222629;border:1px solid #6B6E70;border-radius:0;transition:border-color .2s}
-.activity-item:hover{border-color:#86C232}
-.activity-icon{width:40px;height:40px;flex-shrink:0}
-.activity-content{flex:1}.activity-title{font-weight:600;margin-bottom:4px;color:#FFFFFF}.activity-time{color:#c4c9c1;font-size:13px}
-@media(max-width:700px){.charts-grid{grid-template-columns:minmax(0,1fr)}}
+@import './AnalysisPage.css';
 
-.dashboard-page .recharts-cartesian-axis-tick text,.dashboard-page .recharts-label{fill:#eef0eb!important}
-.dashboard-page .recharts-tooltip-label,.dashboard-page .recharts-tooltip-item{color:#FFFFFF!important}
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.summary-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.summary-card svg { flex: none; color: var(--accent); margin-top: 3px; }
+.summary-card p, .score-histogram > p { color: var(--text-muted); }
+.summary-card strong { display: block; font-size: clamp(18px, 2vw, 25px); }
+.histogram-chart { height: clamp(290px, 46vh, 480px); margin-top: 20px; }
+.histogram-values summary { cursor: pointer; color: var(--accent); }
+.histogram-values dl { margin-top: 8px; max-width: 430px; }
+.histogram-values dl > div { display: flex; justify-content: space-between; gap: 10px; }

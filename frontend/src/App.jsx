@@ -6,8 +6,6 @@ import DataPage from './pages/DataPage'
 import AnalysisPage from './pages/AnalysisPage'
 import ModelsPage from './pages/ModelsPage'
 import ReportsPage from './pages/ReportsPage'
-import ScenariosPage from './pages/ScenariosPage'
-import SettingsPage from './pages/SettingsPage'
 
 
 function App() {
@@ -20,8 +18,6 @@ function App() {
         <Route path="/analysis" element={<AnalysisPage />} />
         <Route path="/models" element={<ModelsPage />} />
         <Route path="/reports" element={<ReportsPage />} />
-        <Route path="/scenarios" element={<ScenariosPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/dashboard" replace />} />

@@ -26,7 +26,6 @@ frontend/
 │   ├── layouts/      # Layouts
 │   ├── stores/       # Zustand stores
 │   ├── services/     # API
-│   ├── mock/         # Mock данные
 │   └── styles/       # CSS
 ├── index.html
 ├── package.json

@@ -1,163 +1,86 @@
-import { useState } from 'react'
-import {
-  BarChart, Bar, LineChart, Line, ScatterChart, Scatter,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
-} from 'recharts'
-import { Brain, TrendingUp, Target, Zap } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import ModelSelect, { useModelCatalog } from '../components/ModelSelect'
+import { apiError, getModelAnalysis } from '../services/api'
+import { formatNumber } from '../services/format'
 import '../styles/AnalysisPage.css'
 
-function AnalysisPage() {
-  const [selectedAnalysis, setSelectedAnalysis] = useState('correlation')
-
-  const correlationData = [
-    { x: 10, y: 15, z: 200 },
-    { x: 20, y: 25, z: 300 },
-    { x: 30, y: 35, z: 250 },
-    { x: 40, y: 45, z: 400 },
-    { x: 50, y: 55, z: 350 },
-  ]
-
-  const distributionData = [
-    { range: '0-10', count: 24 },
-    { range: '10-20', count: 45 },
-    { range: '20-30', count: 67 },
-    { range: '30-40', count: 52 },
-    { range: '40-50', count: 38 },
-  ]
-
-  const trendData = [
-    { month: 'Янв', actual: 400, predicted: 380 },
-    { month: 'Фев', actual: 300, predicted: 320 },
-    { month: 'Мар', actual: 600, predicted: 580 },
-    { month: 'Апр', actual: 800, predicted: 750 },
-    { month: 'Май', actual: 700, predicted: 720 },
-    { month: 'Июн', actual: 900, predicted: 880 },
-  ]
-
-  const analysisTypes = [
-    { id: 'correlation', label: 'Корреляционный анализ', icon: Target },
-    { id: 'distribution', label: 'Распределение', icon: BarChart },
-    { id: 'trend', label: 'Тренды', icon: TrendingUp },
-    { id: 'ml', label: 'ML прогнозы', icon: Brain },
-  ]
+function Contributions({ data }) {
+  const min = data.ticks.at(0)
+  const max = data.ticks.at(-1)
+  const position = (value) => max === min ? 0 : (value - min) / (max - min) * 100
+  const zero = position(0)
 
   return (
-    <div className="analysis-page">
-      <div className="page-header">
-        <h1>Анализ данных</h1>
-        <p>Статистический анализ и машинное обучение</p>
-      </div>
-
-      <div className="analysis-tabs">
-        {analysisTypes.map((type) => {
-          const Icon = type.icon
-          return (
-            <button
-              key={type.id}
-              className={`analysis-tab ${selectedAnalysis === type.id ? 'active' : ''}`}
-              onClick={() => setSelectedAnalysis(type.id)}
-            >
-              <Icon size={18} />
-              {type.label}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="analysis-content">
-        {selectedAnalysis === 'correlation' && (
-          <>
-            <div className="analysis-card">
-              <h3>Корреляция концентрации минералов</h3>
-              <ResponsiveContainer width="100%" height={400}>
-                <ScatterChart>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#6b6e70" />
-                  <XAxis type="number" dataKey="x" name="Глубина" stroke="#eef0eb" />
-                  <YAxis type="number" dataKey="y" name="Концентрация" stroke="#eef0eb" />
-                  <Tooltip cursor={{ strokeDasharray: '3 3' }} contentStyle={{ background: '#222629', border: '1px solid #6b6e70', borderRadius: '8px' }} />
-                  <Scatter name="Пробы" data={correlationData} fill="#86c232" />
-                </ScatterChart>
-              </ResponsiveContainer>
+    <section className="geolens-panel">
+      <h2>Вклад признаков</h2>
+      <p className="contribution-axis-title">{data.axis}</p>
+      <div className="contribution-chart" role="list" aria-label="Вклад по признакам">
+        {data.contributions.map(({ id, label, value }) => (
+          <div key={id} className="contribution-row" role="listitem">
+            <span>{label}</span>
+            <div className="contribution-track" aria-hidden="true" style={{ '--zero': `${zero}%` }}>
+              <span className={value < 0 ? 'bar-negative' : 'bar-positive'} style={{
+                left: `${Math.min(zero, position(value))}%`,
+                width: `${Math.abs(position(value) - zero)}%`,
+              }} />
             </div>
-
-            <div className="analysis-insights">
-              <div className="insight-card">
-                <Zap size={24} />
-                <div>
-                  <h4>Сильная корреляция</h4>
-                  <p>Коэффициент корреляции: 0.87</p>
-                </div>
-              </div>
-              <div className="insight-card">
-                <Target size={24} />
-                <div>
-                  <h4>Оптимальная глубина</h4>
-                  <p>Максимальная концентрация на 40-50 м</p>
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-
-        {selectedAnalysis === 'distribution' && (
-          <div className="analysis-card">
-            <h3>Распределение концентраций</h3>
-            <ResponsiveContainer width="100%" height={400}>
-              <BarChart data={distributionData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#6b6e70" />
-                <XAxis dataKey="range" stroke="#eef0eb" />
-                <YAxis stroke="#eef0eb" />
-                <Tooltip contentStyle={{ background: '#222629', border: '1px solid #6b6e70', borderRadius: '8px' }} />
-                <Bar dataKey="count" fill="#61892f" radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <strong>{formatNumber(value)}</strong>
           </div>
-        )}
-
-        {selectedAnalysis === 'trend' && (
-          <div className="analysis-card">
-            <h3>Тренды добычи</h3>
-            <ResponsiveContainer width="100%" height={400}>
-              <LineChart data={trendData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#6b6e70" />
-                <XAxis dataKey="month" stroke="#eef0eb" />
-                <YAxis stroke="#eef0eb" />
-                <Tooltip contentStyle={{ background: '#222629', border: '1px solid #6b6e70', borderRadius: '8px' }} />
-                <Legend />
-                <Line type="monotone" dataKey="actual" stroke="#86c232" strokeWidth={2} name="Факт" />
-                <Line type="monotone" dataKey="predicted" stroke="#86c232" strokeWidth={2} strokeDasharray="5 5" name="Прогноз" />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-
-        {selectedAnalysis === 'ml' && (
-          <div className="ml-section">
-            <div className="ml-card">
-              <Brain size={48} />
-              <h3>Модель прогнозирования</h3>
-              <p>Random Forest Classifier</p>
-              <div className="ml-metrics">
-                <div className="metric">
-                  <div className="metric-value">94.2%</div>
-                  <div className="metric-label">Accuracy</div>
-                </div>
-                <div className="metric">
-                  <div className="metric-value">0.92</div>
-                  <div className="metric-label">F1 Score</div>
-                </div>
-                <div className="metric">
-                  <div className="metric-value">0.89</div>
-                  <div className="metric-label">ROC AUC</div>
-                </div>
-              </div>
-              <button className="btn btn-primary">Запустить прогноз</button>
-            </div>
-          </div>
-        )}
+        ))}
       </div>
-    </div>
+      <div className="contribution-row" aria-hidden="true">
+        <span />
+        <div className="contribution-axis">
+          {data.ticks.map((tick) => (
+            <span key={tick} style={{ left: `${position(tick)}%` }}>{formatNumber(tick)}</span>
+          ))}
+        </div>
+      </div>
+    </section>
   )
 }
 
-export default AnalysisPage
+export default function AnalysisPage() {
+  const { models, selected, setSelected, error: catalogError } = useModelCatalog(true)
+  const [analysis, setAnalysis] = useState(null)
+  const [failure, setFailure] = useState(null)
+  const data = analysis?.model.id === selected ? analysis : null
+  const error = catalogError || (failure?.model === selected ? failure.message : '')
+
+  useEffect(() => {
+    if (!selected) return
+    const request = new AbortController()
+    setAnalysis(null)
+    setFailure(null)
+    getModelAnalysis(selected, request.signal).then(setAnalysis).catch((error) => {
+      if (!request.signal.aborted) setFailure({ model: selected, message: apiError(error) })
+    })
+    return () => request.abort()
+  }, [selected])
+
+  return (
+    <div className="analysis-page">
+      <div className="page-header"><h1>Анализ</h1></div>
+      <ModelSelect models={models} selected={selected} onChange={setSelected} />
+      {models?.filter((model) => !model.available && model.error).map((model) => (
+        <p className="model-note" key={model.id}>{model.label} — {model.error}</p>
+      ))}
+      {error && <p role="alert">{error}</p>}
+      {!error && (!models || (selected && !data)) && <p role="status">Загрузка анализа…</p>}
+      {data && (
+        <div className="analysis-grid">
+          <section className="geolens-panel">
+            <h2>Обучение модели</h2>
+            <dl className="training-stats">
+              {data.training.map(({ label, value }) => (
+                <div key={label}><dt>{label}</dt><dd>{formatNumber(value)}</dd></div>
+              ))}
+            </dl>
+            {data.note && <p className="model-note">{data.note}</p>}
+          </section>
+          {data.contributions.length > 0 && <Contributions data={data} />}
+        </div>
+      )}
+    </div>
+  )
+}
