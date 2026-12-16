@@ -142,20 +142,14 @@ function getErrorMessage(error) {
   return `Ошибка сервера: ${error.response.status}`
 }
 
-// --------------------------------------------------
-// СИНХРОНИЗАЦИЯ LEAFLET И ZUSTAND
-// --------------------------------------------------
-
 function MapViewSync() {
   const map = useMap()
 
-  // Подписываемся только на необходимые части Zustand.
   const mapCenter = useMapStore((state) => state.mapCenter)
   const mapZoom = useMapStore((state) => state.mapZoom)
   const setMapCenter = useMapStore((state) => state.setMapCenter)
   const setMapZoom = useMapStore((state) => state.setMapZoom)
 
-  // Zustand -> Leaflet.
   useEffect(() => {
     if (!Array.isArray(mapCenter) || mapCenter.length !== 2) {
       return
@@ -170,7 +164,6 @@ function MapViewSync() {
 
     const zoomChanged = currentZoom !== mapZoom
 
-    // Не вызываем setView, если карта уже находится в нужном положении.
     if (centerChanged || zoomChanged) {
       map.setView(mapCenter, mapZoom, {
         animate: false,
@@ -178,7 +171,6 @@ function MapViewSync() {
     }
   }, [map, mapCenter, mapZoom])
 
-  // Leaflet -> Zustand.
   useEffect(() => {
     const handleMoveEnd = () => {
       const center = map.getCenter()
@@ -1465,6 +1457,7 @@ function MapPage() {
       setClickedCell({
         latitude,
         longitude,
+        requestId,
         loading: true,
         data: null,
         error: '',
@@ -1477,10 +1470,6 @@ function MapPage() {
           pickModel
         )
 
-        // Если после отправки запроса пользователь
-        // выбрал другую ячейку или модель,
-        // старый ответ не должен менять интерфейс.
-
         if (
           !mountedRef.current ||
           requestId !== cellRequestId.current
@@ -1491,6 +1480,7 @@ function MapPage() {
         setClickedCell({
           latitude,
           longitude,
+          requestId,
           loading: false,
           data,
           error: '',
@@ -1506,6 +1496,7 @@ function MapPage() {
         setClickedCell({
           latitude,
           longitude,
+          requestId,
           loading: false,
           data: null,
           error: getErrorMessage(error),
@@ -1533,13 +1524,9 @@ function MapPage() {
         return
       }
 
-      // Запоминаем координаты выбранной ячейки.
       const previousCell = clickedCell
 
       setModel(nextModel)
-
-      // Если ячейка уже была выбрана,
-      // повторно рассчитываем её для новой модели.
 
       if (previousCell) {
         handlePickCell(
@@ -2202,6 +2189,7 @@ function MapPage() {
                   deposit.latitude,
                   deposit.longitude,
                 ]}
+                bubblingMouseEvents={false}
                 eventHandlers={{
                   click: () => {
                     handlePickCell(
@@ -2232,17 +2220,16 @@ function MapPage() {
               autoPanPaddingBottomRight={[96, 28]}
               eventHandlers={{
                 remove: () => {
-                  setClickedCell((current) => {
-                    if (
-                      current?.latitude === clickedCell.latitude &&
-                      current?.longitude === clickedCell.longitude
-                    ) {
-                      cellRequestId.current += 1
-                      return null
-                    }
-
-                    return current
-                  })
+                  if (
+                    clickedCell.requestId === cellRequestId.current
+                  ) {
+                    cellRequestId.current += 1
+                    setClickedCell((current) =>
+                      current?.requestId === clickedCell.requestId
+                        ? null
+                        : current
+                    )
+                  }
                 },
               }}
             >
